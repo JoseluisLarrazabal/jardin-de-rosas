@@ -1,14 +1,14 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
-import { assign, LAYOUT, mulberry, pathX, RX, RZ, type Bud, type Slot } from '../logic'
+import { assign, LAYOUT, mulberry, pathX, RX, RZ, slotOf, type Bud, type Slot } from '../logic'
 
 const DEG = Math.PI / 180
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v))
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t
 const easeO = (k: number) => 1 - Math.pow(1 - k, 3)
 const L = (color: number, o: THREE.MeshLambertMaterialParameters = {}) => new THREE.MeshLambertMaterial({ color, ...o })
-const ROSE_SCALE = 1.2
+const ROSE_SCALE = 0.8
 
 /* ---------- rosa procedural: pétalos opacos, apertura 0..1 ---------- */
 const LAYERS = [
@@ -40,6 +40,7 @@ const calyxMat = L(0x5e8250)
 const stemGeo = new THREE.CylinderGeometry(0.016, 0.02, 1, 6)
 const leafGeo = new THREE.SphereGeometry(0.1, 10, 6)
 const calyxGeo = new THREE.ConeGeometry(0.085, 0.17, 8)
+const budCalyxGeo = new THREE.ConeGeometry(0.07, 0.13, 8).rotateX(Math.PI)
 
 let dotTex: THREE.CanvasTexture | null = null
 const dotTexture = () => {
@@ -129,8 +130,9 @@ interface RoseProps {
   glow: boolean
   reduced: boolean
   onTap: () => void
+  onBloomed: () => void
 }
-function Rose({ slot, open, glow, reduced, onTap }: RoseProps) {
+function Rose({ slot, open, glow, reduced, onTap, onBloomed }: RoseProps) {
   const r = useMemo(() => buildRose(slot), [slot])
   const st = useRef({ o: open ? 1 : 0, shown: -1, g: 0 })
   useEffect(
@@ -146,7 +148,9 @@ function Rose({ slot, open, glow, reduced, onTap }: RoseProps) {
     const s = st.current
     const dt = Math.min(dtRaw, 0.05)
     const goal = open ? 1 : 0
+    const prev = s.o
     s.o = reduced ? goal : s.o + clamp(goal - s.o, -dt * 0.5, dt * 0.5) // ~2 s de apertura
+    if (prev < 1 && s.o >= 1) onBloomed()
     if (s.o !== s.shown) {
       applyOpen(r, s.o)
       s.shown = s.o
@@ -162,7 +166,7 @@ function Rose({ slot, open, glow, reduced, onTap }: RoseProps) {
     r.mats.forEach((m) => (m.emissiveIntensity = g * (0.22 + 0.3 * pulse)))
     r.halo.visible = g > 0.02
     r.halo.material.opacity = g * (0.55 + 0.4 * pulse)
-    r.halo.scale.setScalar(lerp(0.9, 1.35, pulse))
+    r.halo.scale.setScalar(lerp(1.2, 1.8, pulse))
     r.sparks.visible = g > 0.02 && !reduced
     if (r.sparks.visible) {
       for (let i = 0; i < SP; i++) {
@@ -189,7 +193,7 @@ function Rose({ slot, open, glow, reduced, onTap }: RoseProps) {
           onTap()
         }}
       >
-        <sphereGeometry args={[0.6, 8, 6]} />
+        <sphereGeometry args={[0.45, 8, 6]} />
         <meshBasicMaterial transparent opacity={0} depthWrite={false} />
       </mesh>
     </group>
@@ -243,9 +247,7 @@ function Buds({ items }: { items: Bud[] }) {
         <sphereGeometry args={[0.1, 12, 10]} />
         <meshLambertMaterial />
       </instancedMesh>
-      <instancedMesh ref={cal} args={[undefined, calyxMat, MAX_BUDS]} frustumCulled={false}>
-        <coneGeometry args={[0.07, 0.13, 8]} onUpdate={(g) => g.rotateX(Math.PI)} />
-      </instancedMesh>
+      <instancedMesh ref={cal} args={[budCalyxGeo, calyxMat, MAX_BUDS]} frustumCulled={false} />
       <instancedMesh ref={stm} args={[stemGeo, stemMat, MAX_BUDS]} frustumCulled={false} />
       <instancedMesh ref={lf} args={[leafGeo, leafMat, MAX_BUDS * 2]} frustumCulled={false} />
     </>
@@ -328,9 +330,9 @@ function buildShadow() {
 
 /* ---------- cámara: arrastre gira un poco; enfocar acerca la cámara con la rosa en la mitad alta ---------- */
 const LOOK0 = new THREE.Vector3(0, 0.2, 0.2)
-function Rig({ focus, reduced, garden }: { focus: number | null; reduced: boolean; garden: React.RefObject<THREE.Group | null> }) {
+function Rig({ focus, reduced, garden, onFocused }: { focus: number | null; reduced: boolean; garden: React.RefObject<THREE.Group | null>; onFocused: () => void }) {
   const gl = useThree((s) => s.gl)
-  const s = useRef({ yaw: 0, yawS: 0, f: 0, last: 0 })
+  const s = useRef({ yaw: 0, yawS: 0, f: 0, last: 0, told: false })
   const tmp = useMemo(() => ({ look: new THREE.Vector3(), head: new THREE.Vector3(), pos: new THREE.Vector3() }), [])
   if (focus !== null) s.current.last = focus
   useEffect(() => {
@@ -338,6 +340,11 @@ function Rig({ focus, reduced, garden }: { focus: number | null; reduced: boolea
     let down: { x: number; yaw: number } | null = null
     const pd = (e: PointerEvent) => {
       down = { x: e.clientX, yaw: s.current.yaw }
+      try {
+        el.setPointerCapture(e.pointerId)
+      } catch {
+        /* sin captura: pointerup cubre el caso normal */
+      }
     }
     const pm = (e: PointerEvent) => {
       if (down) s.current.yaw = clamp(down.yaw + (e.clientX - down.x) * 0.006, -0.9, 0.9)
@@ -347,11 +354,13 @@ function Rig({ focus, reduced, garden }: { focus: number | null; reduced: boolea
     el.addEventListener('pointermove', pm)
     el.addEventListener('pointerup', pu)
     el.addEventListener('pointercancel', pu)
+    el.addEventListener('lostpointercapture', pu)
     return () => {
       el.removeEventListener('pointerdown', pd)
       el.removeEventListener('pointermove', pm)
       el.removeEventListener('pointerup', pu)
       el.removeEventListener('pointercancel', pu)
+      el.removeEventListener('lostpointercapture', pu)
     }
   }, [gl])
   useFrame(({ camera, size }, dtRaw) => {
@@ -366,6 +375,11 @@ function Rig({ focus, reduced, garden }: { focus: number | null; reduced: boolea
     }
     const goal = focus !== null ? 1 : 0
     q.f = reduced || Math.abs(goal - q.f) < 0.002 ? goal : q.f + (goal - q.f) * (1 - Math.exp(-dt * 4))
+    if (focus === null) q.told = false
+    else if (!q.told && q.f >= 0.995) {
+      q.told = true
+      onFocused()
+    }
     const tanH = Math.tan((cam.fov * DEG) / 2)
     const aspect = size.width / size.height
     const dBase = Math.max(10, (RX + 0.5) / (tanH * aspect), (RZ + 0.4) / (tanH * 1.5))
@@ -373,7 +387,7 @@ function Rig({ focus, reduced, garden }: { focus: number | null; reduced: boolea
     const dist = lerp(dBase, dBase * 0.78, q.f)
     tmp.look.copy(LOOK0)
     if (q.f > 0) {
-      const sl = LAYOUT.slots[q.last]
+      const sl = LAYOUT.slots[slotOf(q.last)]
       tmp.head.set(sl.x, (sl.stem + 0.1) * ROSE_SCALE, sl.z).applyAxisAngle(THREE.Object3D.DEFAULT_UP, q.yawS)
       // la rosa queda en el ~22 % superior de la pantalla; la hoja ocupa como mucho el 60 % de abajo
       const shift = 0.3 * 2 * dist * tanH
@@ -409,10 +423,11 @@ function Scene(props: GardenProps) {
             glow={i === a.glowIdx}
             reduced={props.reduced}
             onTap={() => props.onTap(i)}
+            onBloomed={props.onBloomed}
           />
         ))}
       </group>
-      <Rig focus={props.focus} reduced={props.reduced} garden={garden} />
+      <Rig focus={props.focus} reduced={props.reduced} garden={garden} onFocused={props.onFocused} />
     </>
   )
 }
@@ -423,6 +438,10 @@ export interface GardenProps {
   focus: number | null
   reduced: boolean
   onTap: (i: number) => void
+  /** la cámara terminó de acercarse a la rosa enfocada */
+  onFocused: () => void
+  /** una rosa terminó de abrirse */
+  onBloomed: () => void
 }
 
 export default function Garden(props: GardenProps) {

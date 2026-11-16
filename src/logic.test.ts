@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { assign, LAYOUT, SLOT_COUNT, tagInfo } from './logic'
+import { assign, LAYOUT, SLOT_COUNT, slotOf, tagInfo } from './logic'
 
 describe('puestos', () => {
   it('hay al menos 24, repartidos sin pisarse', () => {
@@ -30,6 +30,16 @@ describe('puestos', () => {
     const r = assign(SLOT_COUNT + 5, true)
     expect(r.roses.length).toBe(SLOT_COUNT)
     expect(r.glow).toBeNull()
+  })
+})
+
+describe('slotOf', () => {
+  it('nunca sale de rango y es estable pasados los puestos', () => {
+    for (let i = -3; i < SLOT_COUNT * 3; i++) {
+      expect(LAYOUT.slots[slotOf(i)]).toBeDefined()
+    }
+    expect(slotOf(5)).toBe(5)
+    expect(slotOf(SLOT_COUNT + 5)).toBe(5)
   })
 })
 

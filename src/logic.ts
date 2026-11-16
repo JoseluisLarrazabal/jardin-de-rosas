@@ -114,3 +114,6 @@ export function assign(n: number, canOpen: boolean) {
     buds: [...LAYOUT.decor, ...LAYOUT.slotBuds.slice(firstBud)],
   }
 }
+
+/** Puesto de la rosa de un poema: más allá de los puestos se reutilizan en orden (estable). */
+export const slotOf = (i: number) => ((i % SLOT_COUNT) + SLOT_COUNT) % SLOT_COUNT

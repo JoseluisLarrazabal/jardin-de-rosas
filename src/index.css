@@ -25,6 +25,7 @@
 *, *::before, *::after { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; }
 body { background: var(--bg-deep); color: var(--ink); font-family: var(--serif); }
+.app:focus { outline: none; }
 button { font: inherit; color: inherit; cursor: pointer; }
 :focus-visible { outline: 2px solid var(--rose); outline-offset: 3px; }
 

@@ -5,7 +5,6 @@ import Poem from './ui/Poem'
 
 const Garden = lazy(() => import('./scene/Garden'))
 
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 const label = (p: GardenState['poems'][number]) => p.title ?? p.lines.find(Boolean) ?? 'Poema'
 
 function hasWebGL() {
@@ -50,6 +49,7 @@ export default function App() {
   const busy = useRef(false)
   const retryOpen = useRef(false)
   const tagRef = useRef<HTMLButtonElement>(null)
+  const appRef = useRef<HTMLDivElement>(null)
 
   const fail = (e: unknown) => setLoad(e instanceof ApiError ? e.kind : 'error')
 
@@ -66,9 +66,21 @@ export default function App() {
     void reload()
   }, [reload])
 
+  // La hoja espera a que Garden avise (cámara acercada y, si es nueva, rosa abierta); el tiempo es solo un tope.
+  const pending = useRef({ need: 0, done: () => {} })
+  const signal = useCallback(() => {
+    const p = pending.current
+    if (p.need > 0 && --p.need === 0) p.done()
+  }, [])
   const read = async (idx: number, fresh: boolean) => {
     setFocus(idx)
-    await sleep(reduced || !webgl ? 0 : fresh ? 2100 : 650) // la rosa se abre / la cámara se acerca
+    if (!reduced && webgl) {
+      await new Promise<void>((res) => {
+        pending.current = { need: fresh ? 2 : 1, done: res }
+        setTimeout(res, fresh ? 3500 : 1800)
+      })
+      pending.current.need = 0
+    }
     setReading({ idx, fresh })
   }
 
@@ -101,7 +113,7 @@ export default function App() {
     setReading(null)
     setFocus(null)
     busy.current = false
-    requestAnimationFrame(() => tagRef.current?.focus({ preventScroll: true }))
+    requestAnimationFrame(() => (tagRef.current ?? appRef.current)?.focus({ preventScroll: true }))
   }
 
   const tag = tagInfo({ load, canOpen: data.canOpen, more: data.more })
@@ -109,12 +121,12 @@ export default function App() {
   const poem = reading && data.poems[reading.idx]
 
   return (
-    <div className="app" lang="es">
+    <div className="app" lang="es" ref={appRef} tabIndex={-1}>
       {webgl && (
         <div className="stage" aria-hidden="true">
           <SceneBoundary onFail={() => setWebgl(false)}>
             <Suspense fallback={null}>
-              <Garden count={data.poems.length} canOpen={data.canOpen && load === 'ok'} focus={focus} reduced={reduced} onTap={tap} />
+              <Garden count={data.poems.length} canOpen={data.canOpen && load === 'ok'} focus={focus} reduced={reduced} onTap={tap} onFocused={signal} onBloomed={signal} />
             </Suspense>
           </SceneBoundary>
         </div>
