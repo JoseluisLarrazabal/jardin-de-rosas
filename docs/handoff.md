@@ -27,6 +27,26 @@ un poema, durante 15 días. Regalo personal del CTO. Repo privado.
   - Revisiones: `/code-review` en cada PR de código. Codex: no verificado.
   - **No verificado:** iPhone real, Safari, VoiceOver, que iOS conserve el almacenamiento.
 
+## Despliegue (2026-11-16)
+
+- **URL en vivo:** https://jencarlosmoral3-max.github.io/jardin/ (con los 3 poemas de prueba).
+- Repo público de despliegue: `jencarlosmoral3-max/jardin`, rama `main`, solo el contenido
+  de `dist/`. Commits con identidad neutra (sin nombre ni correo del CTO). Aprobado por el CTO.
+- **Por qué otra cuenta:** `JoseluisLarrazabal` está oculta al público (perfil y API pública
+  dan 404; crear un repo público devolvió 404). Es la causa de fondo del fallo con Vercel. El
+  CTO abrió un ticket con GitHub. El código fuente sigue privado en `JoseluisLarrazabal`.
+- **Cómo publicar una versión nueva** (a mano, hasta que haya script):
+  1. `pnpm build` en este repo.
+  2. `gh auth switch --user jencarlosmoral3-max`.
+  3. Copiar `dist/.` a una carpeta vacía, `git init -b main`, commit con
+     `-c user.name=jardin -c user.email=jardin@users.noreply.github.com`, y
+     `git push --force https://github.com/jencarlosmoral3-max/jardin.git main`.
+  4. `gh auth switch --user JoseluisLarrazabal`.
+- **Cómo despublicar:** borrar el repo `jencarlosmoral3-max/jardin` o desactivar Pages en él.
+- Verificado: el sitio responde 200, manifest e iconos cargan, y en Chromium a 390 x 844 el
+  jardín se dibuja sin errores de consola. **No verificado:** iPhone real.
+- Regla para publicar con ella ya usando la app: nunca quitar ni reordenar poemas abiertos.
+
 ## Decisión: sin servidor (CTO, 2026-11-16)
 
 - **Qué:** desplegar en GitHub Pages con el progreso guardado en el teléfono, en lugar de
@@ -66,7 +86,7 @@ un poema, durante 15 días. Regalo personal del CTO. Repo privado.
 
 1. Fusionar `feat/sin-servidor`.
 2. El CTO aprueba o corrige `docs/poemas.md`; un subagente los carga en `src/poems.ts`.
-3. Crear el repo público de despliegue, publicar `dist/` y activar Pages.
+3. Republicar en Pages con los poemas definitivos.
 4. Probar en un iPhone real (instalar, abrir, releer, cerrar y volver) antes de entregar.
 
 ## Pendiente del CTO
