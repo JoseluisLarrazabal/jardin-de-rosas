@@ -36,9 +36,9 @@ const Share = () => (
   </svg>
 );
 
-export default function InstallHint() {
+export default function InstallHint({ hidden }: { hidden: boolean }) {
   const [k, setK] = useState(kind);
-  if (!k) return null;
+  if (!k || hidden) return null;
   const dismiss = () => {
     try {
       localStorage.setItem(KEY, "1");

@@ -165,7 +165,7 @@ export default function App() {
         )}
       </div>
 
-      {!reading && <InstallHint />}
+      <InstallHint hidden={!!reading} />
 
       {poem && reading && <Poem poem={poem} fresh={reading.fresh} reduced={reduced} onClose={close} />}
     </div>
