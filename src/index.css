@@ -96,3 +96,17 @@ button.tag:active { transform: rotate(-0.4deg) scale(0.98); }
   .sheet, .sheet.out, .v, .tag { animation: none; transition: none; }
   .v { opacity: 1; transform: none; }
 }
+
+/* ---- ayuda de instalación (solo iOS Safari sin instalar): nota de papel arriba, lejos del capullo y la etiqueta ---- */
+.install {
+  position: absolute; z-index: 3; top: max(12px, calc(env(safe-area-inset-top) + 8px)); left: 50%; width: min(340px, calc(100% - 24px));
+  transform: translateX(-50%); padding: 14px 52px 14px 20px; background: var(--paper); border-radius: 20px;
+  box-shadow: 0 1px 0 var(--stitch), 0 16px 28px -16px var(--shadow);
+}
+.install::before { content: ''; position: absolute; inset: 6px; border: 1.5px dashed var(--stitch); border-radius: 15px; pointer-events: none; }
+.install ol { position: relative; margin: 0; padding: 0; list-style: none; font-size: 16px; line-height: 1.4; }
+.install li { display: flex; align-items: center; gap: 8px; }
+.install li + li { margin-top: 4px; }
+.install b { font: 600 22px/1 var(--hand); color: var(--rose); }
+.install svg { flex: none; color: var(--rose); }
+.install .close { top: 4px; right: 4px; padding: 0; }
