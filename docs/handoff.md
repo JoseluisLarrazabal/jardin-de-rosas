@@ -10,8 +10,29 @@ un poema, durante 15 días. Regalo personal del CTO. Repo privado.
 ## Plan activo
 
 - **Plan:** [`docs/plan-jardin.md`](plan-jardin.md), aprobado por el CTO el 2026-11-13.
-- **Hito activo:** 0 (arranque) y 2 (bake-off visual), en paralelo.
-- **Estado:** repo creado con plan y handoff. Sin código todavía.
+- **Hito activo:** 2 (bake-off visual) y 5 (poemas). Hito 0 cerrado salvo el deploy.
+- **Estado (2026-11-15):**
+  - Hito 0: esqueleto Vite + React fusionado en `main` (PR #1). `pnpm build` y `pnpm test`
+    en verde, sin tests todavía. `/code-review` y `/ponytail-review` sin hallazgos.
+  - **Bloqueado:** crear el proyecto en Vercel por MCP devolvió 403 (sin permiso para crear
+    proyectos en el equipo). El CLI de Vercel no está instalado. Lo crea el CTO desde el
+    panel (importar el repo `jardin-de-rosas`). Sin eso no hay deploy ni previews.
+  - Hito 2: dos subagentes escriben las maquetas A y B. Viven en una carpeta temporal de la
+    sesión; si la sesión se corta, se regeneran con el brief del plan.
+  - Hito 5: el CTO entregó material el 2026-11-15 (ver abajo).
+  - Codex: no verificado (no corrió sobre el esqueleto).
+
+## Poemas: acuerdos de contenido (2026-11-15)
+
+- Material concreto disponible: piedra pintada con las iniciales, libreta forrada en jean,
+  sus gestos con las manos, cómo baila, el cumpleaños de la perrita, su frase de orgullo,
+  los días sin dinero para ir a verla.
+- Recomendación del chairman, pendiente de respuesta del CTO: los temas más duros de la
+  ruptura se hablan en persona y no van en los poemas; un solo poema corto de
+  responsabilidad, sin detalles; "para toda la vida" solo en el último, como deseo.
+- Pendiente del CTO: nombre exacto de la perrita, registro (usted o vos) y quién pintó la
+  piedra.
+- Los borradores no se guardan en el repo hasta que el CTO los apruebe.
 
 ## Decisiones del CTO (2026-11-13)
 
@@ -23,9 +44,10 @@ un poema, durante 15 días. Regalo personal del CTO. Repo privado.
 
 ## Siguiente paso concreto
 
-1. Esqueleto Vite + React + three (hito 0) en una rama, con PR.
-2. Dos maquetas HTML del jardín (hito 2) para que el CTO elija dirección visual.
-3. El CTO responde las preguntas de material para los poemas (hito 5).
+1. El CTO importa el repo en Vercel (desbloquea deploy y previews).
+2. Publicar las dos maquetas del jardín y que el CTO elija dirección visual (hito 2).
+3. Hito 1 (lógica y API) en una rama, tras consultar la documentación actual de Upstash.
+4. El CTO responde las tres preguntas de los poemas y corrige el primer borrador.
 
 ## Pendiente del CTO
 
@@ -41,7 +63,7 @@ un poema, durante 15 días. Regalo personal del CTO. Repo privado.
 
 ## Cómo verificar
 
-Todavía no hay código. Desde el hito 0: `pnpm test` y `pnpm build`.
+`pnpm install && pnpm build && pnpm test`.
 
 ## Planes cerrados
 
