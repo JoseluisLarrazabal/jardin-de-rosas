@@ -27,9 +27,40 @@ un poema, durante 15 días. Regalo personal del CTO. Repo privado.
   - Revisiones: `/code-review` en cada PR de código. Codex: no verificado.
   - **No verificado:** iPhone real, Safari, VoiceOver, que iOS conserve el almacenamiento.
 
+## Progreso en Upstash (CTO, 2026-11-16)
+
+- **Qué:** el progreso vive en Upstash Redis y el navegador lo llama directo por REST. Lo
+  pidió el CTO tras conectar el MCP de Upstash. Sustituye al progreso en `localStorage`
+  (que queda solo como caché para releer sin conexión).
+- **Base:** `jardin`, plan gratuito, región sa-east-1, id
+  `8359a91f-bc94-4f52-9219-435935982ef7`, en la cuenta de Upstash del CTO. Costo: 0.
+- **Regla en el servidor:** biblioteca de funciones Redis `jardin` (`jardin_state`,
+  `jardin_open`), cargada con `FUNCTION LOAD`. El día lo calcula el servidor (UTC-4).
+  Claves: `jardin:prod` y `jardin:dev` (hash con `opened` y `lastDay` como número de día).
+- **Llave pública:** usuario ACL `jardin_app`, limitado a esas dos claves y a
+  `fcall`, `hget`, `hset`, `time`. Va en `src/api.ts` a propósito. **Riesgo aceptado por el
+  CTO:** quien la encuentre puede adelantar o reiniciar el progreso de esas claves; no puede
+  borrar, leer otras claves ni ejecutar código propio (verificado con curl).
+- **Verificado contra la base real:** mismo día no abre dos; dos llamadas simultáneas abren
+  uno; CORS permite el origen de Pages; flujo completo en la app con `jardin:dev`.
+- **Reiniciar el progreso:** `DEL jardin:prod` desde el MCP de Upstash o su consola (la
+  llave pública no puede borrar).
+- **Revertir a solo-teléfono:** `git show 4f4e161:src/api.ts` y `src/progress.ts`.
+- Deuda: cualquier fallo de lectura se muestra como "Sin conexión" (también un error de
+  configuración); los poemas abiertos se pueden releer igual.
+
+## Título y poemas (CTO, 2026-11-16)
+
+- Título visible y nombre de la app: "Daniela's Garden of Flowers". Bajo el ícono: "Daniela".
+- Los 15 poemas de `docs/poemas.md` (tercera versión) fueron **aprobados por el CTO** y están
+  en `src/poems.ts`; un test comprueba que coinciden. A pedido del CTO son todos románticos:
+  el poema de responsabilidad se retiró (objeción del chairman registrada: conviene decirlo
+  en persona).
+- El CTO decidió no probar en un iPhone antes de enviarlo: ella será la primera en abrirlo.
+
 ## Despliegue (2026-11-16)
 
-- **URL en vivo:** https://jencarlosmoral3-max.github.io/jardin/ (con los 3 poemas de prueba).
+- **URL en vivo:** https://jencarlosmoral3-max.github.io/jardin/ (poemas definitivos desde el 2026-11-16).
 - Repo público de despliegue: `jencarlosmoral3-max/jardin`, rama `main`, solo el contenido
   de `dist/`. Commits con identidad neutra (sin nombre ni correo del CTO). Aprobado por el CTO.
 - **Por qué otra cuenta:** `JoseluisLarrazabal` está oculta al público (perfil y API pública
@@ -67,7 +98,7 @@ un poema, durante 15 días. Regalo personal del CTO. Repo privado.
 ## Poemas (hito 5)
 
 - Borrador completo de 15 en [`docs/poemas.md`](poemas.md), segunda versión del 2026-11-16.
-  **No aprobado todavía por el CTO**; `src/poems.ts` sigue con 3 poemas de prueba.
+  Aprobados por el CTO y cargados en `src/poems.ts`.
 - Pedidos del CTO: de tú; más lindos que literales; ella es bailarina; la perrita se llama
   Clarita.
 - Acuerdo de contenido: los temas más duros de la ruptura se hablan en persona y no van en los
@@ -91,7 +122,6 @@ un poema, durante 15 días. Regalo personal del CTO. Repo privado.
 
 ## Pendiente del CTO
 
-- Leer y aprobar los 15 poemas.
 - Nombre bajo el ícono (hoy "Jardín") y nombre del repo público (propuesto `jardin`).
 - Un iPhone para la prueba real.
 
