@@ -3,7 +3,7 @@ import { installHint } from '../logic'
 
 const KEY = 'jardin-ayuda-instalar'
 
-export function detectInstall() {
+function detectInstall() {
   const standalone = (navigator as Navigator & { standalone?: boolean }).standalone === true || matchMedia('(display-mode: standalone)').matches
   return installHint({
     userAgent: navigator.userAgent,
@@ -38,10 +38,8 @@ const Share = () => (
   </svg>
 )
 
-// forced: la puerta de instalación está activa; la nota se muestra siempre, sin cerrar.
-export default function InstallHint({ hidden, forced }: { hidden: boolean; forced: boolean }) {
-  const [dismissed, setK] = useState(kind)
-  const k = forced ? detectInstall() : dismissed
+export default function InstallHint({ hidden }: { hidden: boolean }) {
+  const [k, setK] = useState(kind)
   if (!k || hidden) return null
   const dismiss = () => {
     try {
@@ -65,11 +63,9 @@ export default function InstallHint({ hidden, forced }: { hidden: boolean; force
           </li>
         </ol>
       )}
-      {!forced && (
-        <button type="button" className="close" onClick={dismiss} aria-label="Cerrar ayuda">
-          ×
-        </button>
-      )}
+      <button type="button" className="close" onClick={dismiss} aria-label="Cerrar ayuda">
+        ×
+      </button>
     </aside>
   )
 }

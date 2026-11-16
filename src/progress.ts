@@ -1,43 +1,22 @@
-export type State = { opened: number; lastDay: string | null }
+/** Último `opened` confirmado por el servidor (solo para releer sin conexión). */
+export const CACHE_KEY = 'jardin-abiertos'
 
-export const KEY = 'jardin-progreso'
-export const INITIAL: State = { opened: 0, lastDay: null }
+const acota = (n: number, total: number) => Math.min(Math.max(n, 0), total)
 
-const DAY = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/
-export const isDay = (s: string) => DAY.test(s)
-
-/** Día local del dispositivo, AAAA-MM-DD (no UTC). */
-export function localDay(d: Date): string {
-  const p = (n: number, w = 2) => String(n).padStart(w, '0')
-  return `${p(d.getFullYear(), 4)}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
+/** Respuesta de FCALL: [opened, puedeHoy]. Cualquier otra forma es null (error). */
+export function parseReply(r: unknown, total: number): { opened: number; today: boolean } | null {
+  if (!Array.isArray(r) || r.length !== 2) return null
+  const [opened, today] = r
+  if (!Number.isInteger(opened) || (today !== 0 && today !== 1)) return null
+  return { opened: acota(opened, total), today: today === 1 }
 }
 
-/** Lectura tolerante: cualquier cosa rara es estado inicial. */
-export function parseState(raw: string | null, total: number): State {
-  try {
-    const s: unknown = JSON.parse(raw ?? '')
-    const { opened, lastDay } = s as State
-    if (Number.isInteger(opened) && opened >= 0 && (lastDay === null || (typeof lastDay === 'string' && isDay(lastDay)))) {
-      return { opened: Math.min(opened, total), lastDay } // lista más corta que antes: se conserva el progreso
-    }
-  } catch {
-    /* corrupto: estado inicial */
-  }
-  return INITIAL
+/** Caché local tolerante: cualquier cosa rara es 0. */
+export function parseCache(raw: string | null, total: number): number {
+  const n = Number(raw)
+  return raw !== null && raw.trim() !== '' && Number.isInteger(n) ? acota(n, total) : 0
 }
 
-// Un poema por día; un reloj atrasado (today < lastDay) tampoco abre.
-export function advance(state: State, today: string, total: number): State {
-  if (state.opened < total && (state.lastDay === null || today > state.lastDay)) {
-    return { opened: state.opened + 1, lastDay: today }
-  }
-  return state
-}
-
-export function view<P>(state: State, today: string, total: number, poems: P[]) {
-  return {
-    poems: poems.slice(0, state.opened),
-    canOpen: advance(state, today, total) !== state,
-    more: state.opened < total,
-  }
+export function view<P>(opened: number, today: boolean, total: number, poems: P[]) {
+  return { poems: poems.slice(0, opened), canOpen: today && opened < total, more: opened < total }
 }

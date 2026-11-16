@@ -45,9 +45,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 /* lista accesible fuera del canvas (oculta a la vista, visible para lectores de pantalla) */
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .sr ul, .plain ul { list-style: none; margin: 0; padding: 0; }
-.plain { position: absolute; z-index: 2; inset: 0 0 110px; overflow-y: auto; padding: max(28px, env(safe-area-inset-top)) 20px 0; }
+.plain { position: absolute; z-index: 2; inset: 0 0 110px; overflow-y: auto; padding: calc(max(12px, env(safe-area-inset-top)) + 52px) 20px 0; }
 .plain-note { font-family: var(--hand); font-size: 24px; color: var(--muted); margin: 0 0 16px; }
-.app:has(.install) .plain { padding-top: calc(env(safe-area-inset-top) + 132px); } /* la ayuda de instalación (arriba) no tapa la nota */
+.app:has(.install) .plain { padding-top: calc(env(safe-area-inset-top) + 184px); } /* título + ayuda de instalación (arriba) no tapan la nota */
 .plain li { margin-bottom: 10px; }
 /* con foco de teclado dentro, la lista se muestra como hoja sobre la etiqueta */
 .sr:focus-within {
@@ -75,8 +75,6 @@ button.tag:focus-visible { outline: none; filter: drop-shadow(2px 0 0 var(--rose
 .tag::before { content: ''; position: absolute; left: 16px; top: 50%; width: 9px; height: 9px; margin-top: -4.5px; border-radius: 50%; background: var(--bg-deep); box-shadow: inset 0 0 0 1.5px var(--hair); }
 button.tag:hover { transform: rotate(-0.4deg) translateY(-2px); }
 button.tag:active { transform: rotate(-0.4deg) scale(0.98); }
-
-button.tag-alt { min-height: 44px; min-width: 44px; padding: 0 12px; background: none; border: 0; color: var(--ink); opacity: 0.7; font-size: 15px; text-decoration: underline; text-underline-offset: 3px; pointer-events: auto; }
 
 /* ---- hoja del poema: flotante, con costura punteada ---- */
 .sheet {
@@ -110,10 +108,14 @@ button.tag-alt { min-height: 44px; min-width: 44px; padding: 0 12px; background:
   .v { opacity: 1; transform: none; }
 }
 
-/* ---- ayuda de instalación (solo iOS Safari sin instalar): nota de papel arriba, lejos del capullo y la etiqueta ---- */
+/* ---- arriba: título y, debajo, la ayuda de instalación (solo iOS Safari sin instalar); en columna para no solaparse ---- */
+.top {
+  position: absolute; z-index: 3; top: 0; left: 0; right: 0; display: flex; flex-direction: column; align-items: center; gap: 10px;
+  padding: max(12px, calc(env(safe-area-inset-top) + 8px)) 12px 0; pointer-events: none;
+}
+.top h1 { margin: 0; font: 600 28px/1.1 var(--hand); color: var(--ink); text-align: center; text-wrap: balance; }
 .install {
-  position: absolute; z-index: 3; top: max(12px, calc(env(safe-area-inset-top) + 8px)); left: 50%; width: min(340px, calc(100% - 24px));
-  transform: translateX(-50%); padding: 14px 60px 14px 20px; background: var(--paper); border-radius: 20px;
+  position: relative; width: min(340px, 100%); pointer-events: auto; padding: 14px 60px 14px 20px; background: var(--paper); border-radius: 20px;
   box-shadow: 0 1px 0 var(--stitch), 0 16px 28px -16px var(--shadow);
 }
 .install::before { content: ''; position: absolute; inset: 6px 54px 6px 6px; border: 1.5px dashed var(--stitch); border-radius: 15px; pointer-events: none; }

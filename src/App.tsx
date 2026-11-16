@@ -1,7 +1,7 @@
 import { Component, lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { getState, openNext, type GardenState } from './api'
-import { installGate, SLOT_COUNT, tagInfo, type Load } from './logic'
-import InstallHint, { detectInstall } from './ui/InstallHint'
+import { SLOT_COUNT, tagInfo, type Load } from './logic'
+import InstallHint from './ui/InstallHint'
 import Poem from './ui/Poem'
 
 const Garden = lazy(() => import('./scene/Garden'))
@@ -43,11 +43,10 @@ class SceneBoundary extends Component<{ onFail: () => void; children: ReactNode 
 export default function App() {
   const reduced = useReducedMotion()
   const [load, setLoad] = useState<Load>('loading')
-  const [data, setData] = useState<GardenState>({ poems: [], canOpen: false, more: true })
+  const [data, setData] = useState<GardenState>({ poems: [], canOpen: false, more: true, offline: false })
   const [focus, setFocus] = useState<number | null>(null)
   const [reading, setReading] = useState<{ idx: number; fresh: boolean } | null>(null)
   const [webgl, setWebgl] = useState(hasWebGL)
-  const [hint] = useState(detectInstall)
   const busy = useRef(false)
   const retryOpen = useRef(false)
   const tagRef = useRef<HTMLButtonElement>(null)
@@ -114,8 +113,7 @@ export default function App() {
     await read(i, false)
   }
 
-  const gate = data.canOpen ? installGate(hint, data.poems.length) : null
-  const canOpen = data.canOpen && !gate
+  const canOpen = data.canOpen
   const tap = (i: number) => (i < data.poems.length ? void reread(i) : canOpen ? void open() : undefined)
 
   const close = () => {
@@ -125,7 +123,7 @@ export default function App() {
     requestAnimationFrame(() => (tagRef.current ?? appRef.current)?.focus({ preventScroll: true }))
   }
 
-  const tag = tagInfo({ load, canOpen: data.canOpen, more: data.more, bud: webgl && bud, gate })
+  const tag = tagInfo({ load, canOpen: data.canOpen, more: data.more, bud: webgl && bud, offline: data.offline })
   const onTag = () => (tag.action === 'open' ? void open() : tag.action === 'retry' ? void (retryOpen.current ? open() : reload()) : undefined)
   const poem = reading && data.poems[reading.idx]
 
@@ -169,14 +167,12 @@ export default function App() {
             {tag.text}
           </button>
         )}
-        {gate && load === 'ok' && (
-          <button type="button" className="tag-alt" onClick={() => void open()}>
-            Abrir aquí de todos modos
-          </button>
-        )}
       </div>
 
-      <InstallHint hidden={!!reading} forced={!!gate} />
+      <header className="top">
+        {!reading && <h1>Daniela's Garden of Flowers</h1>}
+        <InstallHint hidden={!!reading} />
+      </header>
 
       {poem && reading && <Poem poem={poem} fresh={reading.fresh} reduced={reduced} onClose={close} />}
     </div>
