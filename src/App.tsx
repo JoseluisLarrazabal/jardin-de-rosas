@@ -1,3 +1,170 @@
+import { Component, lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { ApiError, getState, openNext, type GardenState } from './api'
+import { tagInfo, type Load } from './logic'
+import Poem from './ui/Poem'
+
+const Garden = lazy(() => import('./scene/Garden'))
+
+const label = (p: GardenState['poems'][number]) => p.title ?? p.lines.find(Boolean) ?? 'Poema'
+
+function hasWebGL() {
+  try {
+    const c = document.createElement('canvas')
+    return !!(c.getContext('webgl2') || c.getContext('webgl'))
+  } catch {
+    return false
+  }
+}
+function useReducedMotion() {
+  const [r, setR] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches)
+  useEffect(() => {
+    const m = matchMedia('(prefers-reduced-motion: reduce)')
+    const f = () => setR(m.matches)
+    m.addEventListener('change', f)
+    return () => m.removeEventListener('change', f)
+  }, [])
+  return r
+}
+
+class SceneBoundary extends Component<{ onFail: () => void; children: ReactNode }, { bad: boolean }> {
+  state = { bad: false }
+  static getDerivedStateFromError() {
+    return { bad: true }
+  }
+  componentDidCatch() {
+    this.props.onFail()
+  }
+  render() {
+    return this.state.bad ? null : this.props.children
+  }
+}
+
 export default function App() {
-  return <main>Jardín</main>
+  const reduced = useReducedMotion()
+  const [load, setLoad] = useState<Load>('loading')
+  const [data, setData] = useState<GardenState>({ poems: [], canOpen: false, more: true })
+  const [focus, setFocus] = useState<number | null>(null)
+  const [reading, setReading] = useState<{ idx: number; fresh: boolean } | null>(null)
+  const [webgl, setWebgl] = useState(hasWebGL)
+  const busy = useRef(false)
+  const retryOpen = useRef(false)
+  const tagRef = useRef<HTMLButtonElement>(null)
+  const appRef = useRef<HTMLDivElement>(null)
+
+  const fail = (e: unknown) => setLoad(e instanceof ApiError ? e.kind : 'error')
+
+  const reload = useCallback(async () => {
+    setLoad('loading')
+    try {
+      setData(await getState())
+      setLoad('ok')
+    } catch (e) {
+      fail(e)
+    }
+  }, [])
+  useEffect(() => {
+    void reload()
+  }, [reload])
+
+  // La hoja espera a que Garden avise (cámara acercada y, si es nueva, rosa abierta); el tiempo es solo un tope.
+  const pending = useRef({ need: 0, done: () => {} })
+  const signal = useCallback(() => {
+    const p = pending.current
+    if (p.need > 0 && --p.need === 0) p.done()
+  }, [])
+  const read = async (idx: number, fresh: boolean) => {
+    setFocus(idx)
+    if (!reduced && webgl) {
+      await new Promise<void>((res) => {
+        pending.current = { need: fresh ? 2 : 1, done: res }
+        setTimeout(res, fresh ? 3500 : 1800)
+      })
+      pending.current.need = 0
+    }
+    setReading({ idx, fresh })
+  }
+
+  const open = async () => {
+    if (busy.current) return
+    busy.current = true
+    try {
+      const next = await openNext()
+      retryOpen.current = false
+      setData(next)
+      setLoad('ok')
+      if (next.poems.length) await read(next.poems.length - 1, next.poems.length > data.poems.length)
+      else busy.current = false
+    } catch (e) {
+      retryOpen.current = true
+      fail(e)
+      busy.current = false
+    }
+  }
+
+  const reread = async (i: number) => {
+    if (busy.current || i >= data.poems.length) return
+    busy.current = true
+    await read(i, false)
+  }
+
+  const tap = (i: number) => (i < data.poems.length ? void reread(i) : data.canOpen ? void open() : undefined)
+
+  const close = () => {
+    setReading(null)
+    setFocus(null)
+    busy.current = false
+    requestAnimationFrame(() => (tagRef.current ?? appRef.current)?.focus({ preventScroll: true }))
+  }
+
+  const tag = tagInfo({ load, canOpen: data.canOpen, more: data.more })
+  const onTag = () => (tag.action === 'open' ? void open() : tag.action === 'retry' ? void (retryOpen.current ? open() : reload()) : undefined)
+  const poem = reading && data.poems[reading.idx]
+
+  return (
+    <div className="app" lang="es" ref={appRef} tabIndex={-1}>
+      {webgl && (
+        <div className="stage" aria-hidden="true">
+          <SceneBoundary onFail={() => setWebgl(false)}>
+            <Suspense fallback={null}>
+              <Garden count={data.poems.length} canOpen={data.canOpen && load === 'ok'} focus={focus} reduced={reduced} onTap={tap} onFocused={signal} onBloomed={signal} />
+            </Suspense>
+          </SceneBoundary>
+        </div>
+      )}
+
+      <nav className={webgl ? 'sr' : 'plain'} aria-label="Poemas">
+        {!webgl && <p className="plain-note">El jardín no se pudo dibujar, pero tus poemas siguen aquí.</p>}
+        <ul>
+          {data.poems.map((p, i) => (
+            <li key={i}>
+              <button type="button" onClick={() => void reread(i)}>
+                {webgl ? `Releer: ${label(p)}` : label(p)}
+              </button>
+            </li>
+          ))}
+          {data.canOpen && load === 'ok' && (
+            <li>
+              <button type="button" onClick={() => void open()}>
+                Abrir la rosa de hoy
+              </button>
+            </li>
+          )}
+        </ul>
+      </nav>
+
+      <div className="tag-wrap">
+        {tag.action === 'none' ? (
+          <p className="tag" role="status">
+            {tag.text}
+          </p>
+        ) : (
+          <button type="button" className="tag" ref={tagRef} onClick={onTag}>
+            {tag.text}
+          </button>
+        )}
+      </div>
+
+      {poem && reading && <Poem poem={poem} fresh={reading.fresh} reduced={reduced} onClose={close} />}
+    </div>
+  )
 }
