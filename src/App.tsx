@@ -95,7 +95,10 @@ export default function App() {
       retryOpen.current = false
       setData(next)
       setLoad('ok')
-      if (next.poems.length) await read(next.poems.length - 1, next.poems.length > data.poems.length, bud)
+      if (next.poems.length) {
+        const fresh = next.poems.length > data.poems.length
+        await read(next.poems.length - 1, fresh, fresh && bud)
+      }
       else busy.current = false
     } catch (e) {
       retryOpen.current = true
