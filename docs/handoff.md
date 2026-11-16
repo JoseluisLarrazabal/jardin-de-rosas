@@ -10,7 +10,7 @@ un poema, durante 15 días. Regalo personal del CTO. Repo privado.
 ## Plan activo
 
 - **Plan:** [`docs/plan-jardin.md`](plan-jardin.md), aprobado por el CTO el 2026-11-13.
-- **Hito activo:** 4 (instalación y robustez) y 5 (poemas). Bloqueado el deploy.
+- **Hito activo:** 5 (poemas) y 6 (prueba real y entrega). Bloqueado el deploy.
 - **Estado (2026-11-15):**
   - Hito 0 (PR #1): esqueleto. Hecho.
   - Hito 1 (PR #4): `advance()` con tests, script Lua atómico, `GET /api/state`,
@@ -20,7 +20,12 @@ un poema, durante 15 días. Regalo personal del CTO. Repo privado.
   - Hito 3 (PR #5): jardín con three + fiber, hoja del poema, etiqueta de estado, vista 2D
     de respaldo, simulador de desarrollo (`pnpm dev` y `?mock` o `?mock=N`). Capturas en
     `docs/capturas/`. Hecho; **no verificado en iPhone ni contra la API real**.
-  - Revisiones: `/code-review` en los tres PR de código y `/security-review` en la API, con
+  - Hito 4 (PR #7): manifest, icono de rosa, metas `apple-*`, nota de instalación (pasos en
+    Safari; "Ábrelo en Safari" en navegadores internos como Instagram). Nombre provisional
+    bajo el icono: "Jardín" (`public/manifest.webmanifest` e `index.html`). Hecho; **no
+    verificado en iPhone**. Auditoría de diseño (`web-design-guidelines` + `impeccable
+    audit`) lanzada el 2026-11-15; si no hay un PR posterior con sus hallazgos, repetirla.
+  - Revisiones: `/code-review` en los cuatro PR de código y `/security-review` en la API, con
     hallazgos aplicados. Codex: no verificado. `web-design-guidelines` e `impeccable audit`
     pendientes (gate del hito 4).
   - **Bloqueado:** crear el proyecto en Vercel por MCP devolvió 403. Lo hace el CTO desde el
@@ -53,7 +58,7 @@ un poema, durante 15 días. Regalo personal del CTO. Repo privado.
 1. El CTO conecta Vercel + Upstash + `STATE_KEY` (arriba).
 2. Con preview disponible: recorrer 15 días con `?today=`, dos `POST` simultáneos, y
    comprobar que ninguna respuesta revela el total.
-3. Hito 4: manifest, iconos, metas `apple-*`, pantalla de "cómo instalar", gate de diseño.
+3. Aplicar los hallazgos de la auditoría de diseño y probar en un iPhone real.
 4. Poemas: el CTO corrige el primer borrador y responde quién pintó la piedra.
 
 ## Pendiente del CTO
