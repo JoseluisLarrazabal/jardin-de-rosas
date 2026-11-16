@@ -17,11 +17,13 @@ export function tagInfo(s: { load: Load; canOpen: boolean; more: boolean }): Tag
   return { text: 'El jardín es tuyo. Quédate un rato.', action: 'none' }
 }
 
-/** ¿Mostrar la ayuda de instalación? Solo Safari de iOS/iPadOS sin instalar (iPadOS se presenta como Mac con táctil). */
-export function needsInstallHint(e: { userAgent: string; standalone: boolean; maxTouchPoints: number }): boolean {
+/** Ayuda de instalación: 'safari' (pasos), 'in-app' (navegador interno de iOS, sin "Agregar a pantalla de inicio") o null.
+ * iPadOS se presenta como Mac con táctil. */
+export function installHint(e: { userAgent: string; standalone: boolean; maxTouchPoints: number }): 'safari' | 'in-app' | null {
   const ios = /iPhone|iPad|iPod/.test(e.userAgent) || (/Macintosh/.test(e.userAgent) && e.maxTouchPoints > 1)
-  const otherBrowser = /CriOS|FxiOS|EdgiOS|OPiOS|OPT\/|GSA\//.test(e.userAgent)
-  return ios && !otherBrowser && !e.standalone
+  if (!ios || e.standalone) return null
+  if (/Instagram|FBAN|FBAV|FB_IAB|Line\/|TikTok|musical_ly|Snapchat/.test(e.userAgent)) return 'in-app'
+  return /CriOS|FxiOS|EdgiOS|OPiOS|OPT\/|GSA\//.test(e.userAgent) ? null : 'safari'
 }
 
 // ---- geometría del jardín (semiejes del diorama) ----
