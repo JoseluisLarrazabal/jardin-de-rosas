@@ -45,9 +45,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 /* lista accesible fuera del canvas (oculta a la vista, visible para lectores de pantalla) */
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .sr ul, .plain ul { list-style: none; margin: 0; padding: 0; }
-.plain { position: absolute; z-index: 2; inset: 0 0 110px; overflow-y: auto; padding: max(28px, env(safe-area-inset-top)) 20px 0; }
+.plain { position: absolute; z-index: 2; inset: 0 0 110px; overflow-y: auto; padding: calc(max(12px, env(safe-area-inset-top)) + 52px) 20px 0; }
 .plain-note { font-family: var(--hand); font-size: 24px; color: var(--muted); margin: 0 0 16px; }
-.app:has(.install) .plain { padding-top: calc(env(safe-area-inset-top) + 132px); } /* la ayuda de instalación (arriba) no tapa la nota */
+.app:has(.install) .plain { padding-top: calc(env(safe-area-inset-top) + 184px); } /* título + ayuda de instalación (arriba) no tapan la nota */
 .plain li { margin-bottom: 10px; }
 /* con foco de teclado dentro, la lista se muestra como hoja sobre la etiqueta */
 .sr:focus-within {
@@ -76,11 +76,9 @@ button.tag:focus-visible { outline: none; filter: drop-shadow(2px 0 0 var(--rose
 button.tag:hover { transform: rotate(-0.4deg) translateY(-2px); }
 button.tag:active { transform: rotate(-0.4deg) scale(0.98); }
 
-button.tag-alt { min-height: 44px; min-width: 44px; padding: 0 12px; background: none; border: 0; color: var(--ink); opacity: 0.7; font-size: 15px; text-decoration: underline; text-underline-offset: 3px; pointer-events: auto; }
-
 /* ---- hoja del poema: flotante, con costura punteada ---- */
 .sheet {
-  position: fixed; inset: auto 12px max(12px, env(safe-area-inset-bottom)) 12px; margin: 0; padding: 0; border: 0;
+  position: fixed; inset: auto 8px max(12px, env(safe-area-inset-bottom)) 8px; margin: 0; padding: 0; border: 0;
   width: auto; max-width: none; height: auto; max-height: min(58dvh, 560px); overflow: visible; color: var(--ink);
   background: var(--paper); border-radius: 26px; box-shadow: 0 1px 0 var(--stitch), 0 24px 40px -18px var(--shadow);
   animation: rise 0.8s cubic-bezier(0.16, 1, 0.3, 1) both;
@@ -90,12 +88,12 @@ button.tag-alt { min-height: 44px; min-width: 44px; padding: 0 12px; background:
 .sheet.out { animation: sink 0.32s ease-in both; }
 .sheet:focus-visible, .sheet-scroll:focus-visible { outline: none; }
 .sheet-seam { position: absolute; inset: 9px; border: 1.5px dashed var(--stitch); border-radius: 18px; pointer-events: none; }
-.sheet-scroll { overflow-y: auto; overscroll-behavior: contain; padding: 58px 32px 32px; max-height: inherit; }
+.sheet-scroll { overflow-y: auto; overscroll-behavior: contain; padding: 58px 18px 28px; max-height: inherit; }
 .sheet h2 { margin: 0 0 14px; font: 600 30px/1 var(--hand); color: var(--rose); padding-right: 64px; }
-.poem { font-size: 19px; line-height: 1.55; font-variation-settings: 'opsz' 24; text-wrap: balance; }
+.poem { font-size: 16px; line-height: 1.5; font-variation-settings: 'opsz' 24; }
 .poem p { margin: 0 0 18px; }
 .poem p:last-child { margin-bottom: 0; }
-.v { display: block; opacity: 0; transform: translateY(8px); animation: verse 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+.v { display: block; padding-left: 1.4em; text-indent: -1.4em; /* sangría francesa: la continuación de un verso largo se nota */ opacity: 0; transform: translateY(8px); animation: verse 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
 .close {
   position: absolute; z-index: 1; top: 12px; right: 12px; min-width: 44px; min-height: 44px; padding: 0 14px;
   background: var(--paper); border: 0; border-radius: 22px; font: 600 23px/1 var(--hand); color: var(--muted);
@@ -110,10 +108,14 @@ button.tag-alt { min-height: 44px; min-width: 44px; padding: 0 12px; background:
   .v { opacity: 1; transform: none; }
 }
 
-/* ---- ayuda de instalación (solo iOS Safari sin instalar): nota de papel arriba, lejos del capullo y la etiqueta ---- */
+/* ---- arriba: título y, debajo, la ayuda de instalación (solo iOS Safari sin instalar); en columna para no solaparse ---- */
+.top {
+  position: absolute; z-index: 3; top: 0; left: 0; right: 0; display: flex; flex-direction: column; align-items: center; gap: 10px;
+  padding: max(12px, calc(env(safe-area-inset-top) + 8px)) 12px 0; pointer-events: none;
+}
+.top h1 { margin: 0; font: 600 28px/1.1 var(--hand); color: var(--ink); text-align: center; text-wrap: balance; }
 .install {
-  position: absolute; z-index: 3; top: max(12px, calc(env(safe-area-inset-top) + 8px)); left: 50%; width: min(340px, calc(100% - 24px));
-  transform: translateX(-50%); padding: 14px 60px 14px 20px; background: var(--paper); border-radius: 20px;
+  position: relative; width: min(340px, 100%); pointer-events: auto; padding: 14px 60px 14px 20px; background: var(--paper); border-radius: 20px;
   box-shadow: 0 1px 0 var(--stitch), 0 16px 28px -16px var(--shadow);
 }
 .install::before { content: ''; position: absolute; inset: 6px 54px 6px 6px; border: 1.5px dashed var(--stitch); border-radius: 15px; pointer-events: none; }

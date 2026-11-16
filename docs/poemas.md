@@ -1,7 +1,8 @@
-# Poemas (segunda versión, 2026-11-16)
+# Poemas (tercera versión, 2026-11-16)
 
 Orden de apertura. Un poema ya abierto por ella no se edita, no se borra ni se reordena.
-Escritos de tú. Pedido del CTO: más lindos que literales. Ella es bailarina.
+Escritos de tú. Pedido del CTO: todos lindos y románticos, más lindos que literales. Ella es
+bailarina. El poema de responsabilidad se retiró a pedido del CTO (2026-11-16).
 
 ## 1. La piedra
 
@@ -163,19 +164,16 @@ se vuelve una fiesta.
 Eres el lugar
 donde mis días quieren ir a contarse.
 
-## 13. Lo que hice
+## 13. Tus ojos
 
-Te hice daño.
-Lo sé, y no voy a vestirlo de otra cosa.
+Tus ojos encienden lo que miran.
+Lo sé porque un día me miraron
+y desde entonces ando con luz.
 
-Tenía entre las manos algo precioso
-y no supe cuidarlo.
-
-No te pido que olvides.
-Te pido tiempo,
-y que mires mis manos ahora:
-están aprendiendo
-a sostener sin apretar.
+Hay quien busca faros en la costa
+y estrellas para no perderse.
+A mí me basta con que me mires
+para saber dónde queda mi casa.
 
 ## 14. Despacio
 

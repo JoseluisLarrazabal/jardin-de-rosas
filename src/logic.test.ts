@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { assign, installGate, LAYOUT, SLOT_COUNT, slotOf, tagInfo, installHint } from './logic'
+import { assign, LAYOUT, SLOT_COUNT, slotOf, tagInfo, installHint } from './logic'
 
 describe('puestos', () => {
   it('hay al menos 24, repartidos sin pisarse', () => {
@@ -64,18 +64,10 @@ describe('etiqueta', () => {
   })
 })
 
-describe('instalar antes de abrir', () => {
-  it('solo con ayuda de instalación y sin poemas abiertos', () => {
-    expect(installGate('safari', 0)).toBe('safari')
-    expect(installGate('in-app', 0)).toBe('in-app')
-    expect(installGate('safari', 1)).toBeNull()
-    expect(installGate(null, 0)).toBeNull()
-  })
-  it('la etiqueta no ofrece abrir y no cuenta nada', () => {
-    const t = tagInfo({ load: 'ok', canOpen: true, more: true, bud: true, gate: 'safari' })
-    expect(t).toEqual({ text: 'Primero guárdalo en tu pantalla de inicio', action: 'none' })
-    expect(tagInfo({ load: 'ok', canOpen: true, more: true, bud: true, gate: 'in-app' }).text).toBe('Primero ábrelo en Safari')
-    expect(tagInfo({ load: 'ok', canOpen: true, more: true, bud: true, gate: null }).action).toBe('open')
+describe('sin conexión', () => {
+  it('ofrece reintentar, sin cifras', () => {
+    const t = tagInfo({ load: 'ok', canOpen: false, more: true, bud: true, offline: true })
+    expect(t).toEqual({ text: 'Sin conexión. Toca para reintentar.', action: 'retry' })
   })
 })
 
