@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { assign, LAYOUT, SLOT_COUNT, slotOf, tagInfo } from './logic'
+import { assign, LAYOUT, SLOT_COUNT, slotOf, tagInfo, installHint } from './logic'
 
 describe('puestos', () => {
   it('hay al menos 24, repartidos sin pisarse', () => {
@@ -59,5 +59,32 @@ describe('etiqueta', () => {
     expect(tagInfo({ ...ok, load: 'offline', canOpen: true }).action).toBe('retry')
     expect(tagInfo({ ...ok, load: 'error', canOpen: true }).action).toBe('retry')
     expect(tagInfo({ ...ok, load: 'loading', canOpen: true }).action).toBe('none')
+  })
+})
+
+describe('ayuda de instalación', () => {
+  const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1'
+  const IPAD_COMO_MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Safari/605.1.15'
+  const base = { userAgent: IPHONE, standalone: false, maxTouchPoints: 5 }
+  it('iPhone Safari sin instalar: sí', () => expect(installHint(base)).toBe('safari'))
+  it('instalada: no', () => expect(installHint({ ...base, standalone: true })).toBe(null))
+  it('Chrome y Firefox en iOS: no', () => {
+    expect(installHint({ ...base, userAgent: IPHONE.replace('Version/17.5', 'CriOS/125.0') })).toBe(null)
+    expect(installHint({ ...base, userAgent: IPHONE.replace('Version/17.5', 'FxiOS/126.0') })).toBe(null)
+  })
+  it('iPad que se presenta como Mac: sí; Mac real: no', () => {
+    expect(installHint({ userAgent: IPAD_COMO_MAC, standalone: false, maxTouchPoints: 5 })).toBe('safari')
+    expect(installHint({ userAgent: IPAD_COMO_MAC, standalone: false, maxTouchPoints: 0 })).toBe(null)
+  })
+  it('navegadores internos de iOS: in-app; instalada: null', () => {
+    const insta = IPHONE.replace('Safari/604.1', 'Instagram 330.0.0.35.108 (iPhone14,5; iOS 17_5; es_BO; es; scale=3.00)')
+    expect(installHint({ ...base, userAgent: insta })).toBe('in-app')
+    expect(installHint({ ...base, userAgent: insta, standalone: true })).toBe(null)
+    for (const t of ['FBAN/FBIOS', 'FBAV/450', 'FB_IAB/FB4A', 'Line/14.0', 'TikTok_34', 'musical_ly_34', 'Snapchat/12'])
+      expect(installHint({ ...base, userAgent: IPHONE + ' ' + t })).toBe('in-app')
+  })
+  it('Android y escritorio: no', () => {
+    expect(installHint({ userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/125.0 Mobile Safari/537.36', standalone: false, maxTouchPoints: 5 })).toBe(null)
+    expect(installHint({ userAgent: 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/125.0 Safari/537.36', standalone: false, maxTouchPoints: 0 })).toBe(null)
   })
 })

@@ -1,6 +1,7 @@
 import { Component, lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { ApiError, getState, openNext, type GardenState } from './api'
 import { tagInfo, type Load } from './logic'
+import InstallHint from './ui/InstallHint'
 import Poem from './ui/Poem'
 
 const Garden = lazy(() => import('./scene/Garden'))
@@ -163,6 +164,8 @@ export default function App() {
           </button>
         )}
       </div>
+
+      <InstallHint hidden={!!reading} />
 
       {poem && reading && <Poem poem={poem} fresh={reading.fresh} reduced={reduced} onClose={close} />}
     </div>
