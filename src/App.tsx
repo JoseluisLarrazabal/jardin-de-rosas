@@ -1,6 +1,6 @@
 import { Component, lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { ApiError, getState, openNext, type GardenState } from './api'
-import { tagInfo, type Load } from './logic'
+import { SLOT_COUNT, tagInfo, type Load } from './logic'
 import InstallHint from './ui/InstallHint'
 import Poem from './ui/Poem'
 
@@ -73,11 +73,11 @@ export default function App() {
     const p = pending.current
     if (p.need > 0 && --p.need === 0) p.done()
   }, [])
-  const read = async (idx: number, fresh: boolean) => {
+  const read = async (idx: number, fresh: boolean, bloom = fresh) => {
     setFocus(idx)
     if (!reduced && webgl) {
       await new Promise<void>((res) => {
-        pending.current = { need: fresh ? 2 : 1, done: res }
+        pending.current = { need: bloom ? 2 : 1, done: res }
         setTimeout(res, fresh ? 3500 : 1800)
       })
       pending.current.need = 0
@@ -85,6 +85,8 @@ export default function App() {
     setReading({ idx, fresh })
   }
 
+  // Sin capullo (jardín lleno) no hay rosa que se abra ni onBloomed: no se espera a esa animación.
+  const bud = data.poems.length < SLOT_COUNT
   const open = async () => {
     if (busy.current) return
     busy.current = true
@@ -93,7 +95,10 @@ export default function App() {
       retryOpen.current = false
       setData(next)
       setLoad('ok')
-      if (next.poems.length) await read(next.poems.length - 1, next.poems.length > data.poems.length)
+      if (next.poems.length) {
+        const fresh = next.poems.length > data.poems.length
+        await read(next.poems.length - 1, fresh, fresh && bud)
+      }
       else busy.current = false
     } catch (e) {
       retryOpen.current = true
@@ -117,7 +122,7 @@ export default function App() {
     requestAnimationFrame(() => (tagRef.current ?? appRef.current)?.focus({ preventScroll: true }))
   }
 
-  const tag = tagInfo({ load, canOpen: data.canOpen, more: data.more })
+  const tag = tagInfo({ load, canOpen: data.canOpen, more: data.more, bud: webgl && bud })
   const onTag = () => (tag.action === 'open' ? void open() : tag.action === 'retry' ? void (retryOpen.current ? open() : reload()) : undefined)
   const poem = reading && data.poems[reading.idx]
 
@@ -153,11 +158,9 @@ export default function App() {
         </ul>
       </nav>
 
-      <div className="tag-wrap">
+      <div className="tag-wrap" role="status">
         {tag.action === 'none' ? (
-          <p className="tag" role="status">
-            {tag.text}
-          </p>
+          <p className="tag">{tag.text}</p>
         ) : (
           <button type="button" className="tag" ref={tagRef} onClick={onTag}>
             {tag.text}
