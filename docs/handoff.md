@@ -10,19 +10,24 @@ un poema, durante 15 días. Regalo personal del CTO. Repo privado.
 ## Plan activo
 
 - **Plan:** [`docs/plan-jardin.md`](plan-jardin.md), aprobado por el CTO el 2026-11-13.
-- **Hito activo:** 2 (bake-off visual) y 5 (poemas). Hito 0 cerrado salvo el deploy.
+- **Hito activo:** 4 (instalación y robustez) y 5 (poemas). Bloqueado el deploy.
 - **Estado (2026-11-15):**
-  - Hito 0: esqueleto Vite + React fusionado en `main` (PR #1). `pnpm build` y `pnpm test`
-    en verde, sin tests todavía. `/code-review` y `/ponytail-review` sin hallazgos.
-  - **Bloqueado:** crear el proyecto en Vercel por MCP devolvió 403 (sin permiso para crear
-    proyectos en el equipo). El CLI de Vercel no está instalado. Lo crea el CTO desde el
-    panel (importar el repo `jardin-de-rosas`). Sin eso no hay deploy ni previews.
-  - Hito 2: maquetas A y B listas en `docs/maquetas/` y publicadas como Artifacts privados
-    (A: https://claude.ai/artifact/P4yBmgScL9evu8AVdBzeQd, B:
-    https://claude.ai/artifact/5b5oiA4wXU4vJRoRndYWTU). Falta que el CTO elija A, B o híbrido.
-    No verificado en ninguna: iPhone real, modo oscuro, reduced-motion, respaldo sin WebGL.
-  - Hito 5: el CTO entregó material el 2026-11-15 (ver abajo).
-  - Codex: no verificado (no corrió sobre el esqueleto).
+  - Hito 0 (PR #1): esqueleto. Hecho.
+  - Hito 1 (PR #4): `advance()` con tests, script Lua atómico, `GET /api/state`,
+    `POST /api/open`, `?today=` solo fuera de producción, `pnpm reset-state -- --yes`.
+    Producción exige `STATE_KEY`. Hecho; **no verificado contra Redis ni en Vercel**.
+  - Hito 2 (PR #3): el CTO eligió **híbrido** (base B + hoja cosida y cámara lejana de A).
+  - Hito 3 (PR #5): jardín con three + fiber, hoja del poema, etiqueta de estado, vista 2D
+    de respaldo, simulador de desarrollo (`pnpm dev` y `?mock` o `?mock=N`). Capturas en
+    `docs/capturas/`. Hecho; **no verificado en iPhone ni contra la API real**.
+  - Revisiones: `/code-review` en los tres PR de código y `/security-review` en la API, con
+    hallazgos aplicados. Codex: no verificado. `web-design-guidelines` e `impeccable audit`
+    pendientes (gate del hito 4).
+  - **Bloqueado:** crear el proyecto en Vercel por MCP devolvió 403. Lo hace el CTO desde el
+    panel: importar `jardin-de-rosas`, añadir Upstash Redis del Marketplace y definir
+    `STATE_KEY` distinto en producción (`jardin:prod`) y preview (`jardin:preview`).
+  - Deuda anotada: chunk de la escena 246 kB gzip; fuera de producción una fecha simulada
+    muy lejana bloquea la clave hasta `reset-state`.
 
 ## Poemas: acuerdos de contenido (2026-11-15)
 
@@ -32,8 +37,7 @@ un poema, durante 15 días. Regalo personal del CTO. Repo privado.
 - Recomendación del chairman, pendiente de respuesta del CTO: los temas más duros de la
   ruptura se hablan en persona y no van en los poemas; un solo poema corto de
   responsabilidad, sin detalles; "para toda la vida" solo en el último, como deseo.
-- Pendiente del CTO: nombre exacto de la perrita, registro (usted o vos) y quién pintó la
-  piedra.
+- La perrita se llama Clarita. Se tratan de tú. Pendiente: quién pintó la piedra.
 - Los borradores no se guardan en el repo hasta que el CTO los apruebe.
 
 ## Decisiones del CTO (2026-11-13)
@@ -46,10 +50,11 @@ un poema, durante 15 días. Regalo personal del CTO. Repo privado.
 
 ## Siguiente paso concreto
 
-1. El CTO importa el repo en Vercel (desbloquea deploy y previews).
-2. El CTO elige dirección visual entre las maquetas A y B (hito 2).
-3. Hito 1 (lógica y API) en una rama, tras consultar la documentación actual de Upstash.
-4. El CTO responde las tres preguntas de los poemas y corrige el primer borrador.
+1. El CTO conecta Vercel + Upstash + `STATE_KEY` (arriba).
+2. Con preview disponible: recorrer 15 días con `?today=`, dos `POST` simultáneos, y
+   comprobar que ninguna respuesta revela el total.
+3. Hito 4: manifest, iconos, metas `apple-*`, pantalla de "cómo instalar", gate de diseño.
+4. Poemas: el CTO corrige el primer borrador y responde quién pintó la piedra.
 
 ## Pendiente del CTO
 
@@ -65,7 +70,8 @@ un poema, durante 15 días. Regalo personal del CTO. Repo privado.
 
 ## Cómo verificar
 
-`pnpm install && pnpm build && pnpm test`.
+`pnpm install && pnpm build && pnpm test` (26 tests). Ver el jardín sin servidor:
+`pnpm dev` y abrir `/?mock` o `/?mock=15`.
 
 ## Planes cerrados
 
