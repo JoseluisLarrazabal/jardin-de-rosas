@@ -17,8 +17,10 @@ un poema, durante 15 días. Regalo personal del CTO. Repo privado.
   - **Bloqueado:** crear el proyecto en Vercel por MCP devolvió 403 (sin permiso para crear
     proyectos en el equipo). El CLI de Vercel no está instalado. Lo crea el CTO desde el
     panel (importar el repo `jardin-de-rosas`). Sin eso no hay deploy ni previews.
-  - Hito 2: dos subagentes escriben las maquetas A y B. Viven en una carpeta temporal de la
-    sesión; si la sesión se corta, se regeneran con el brief del plan.
+  - Hito 2: maquetas A y B listas en `docs/maquetas/` y publicadas como Artifacts privados
+    (A: https://claude.ai/artifact/P4yBmgScL9evu8AVdBzeQd, B:
+    https://claude.ai/artifact/5b5oiA4wXU4vJRoRndYWTU). Falta que el CTO elija A, B o híbrido.
+    No verificado en ninguna: iPhone real, modo oscuro, reduced-motion, respaldo sin WebGL.
   - Hito 5: el CTO entregó material el 2026-11-15 (ver abajo).
   - Codex: no verificado (no corrió sobre el esqueleto).
 
@@ -45,7 +47,7 @@ un poema, durante 15 días. Regalo personal del CTO. Repo privado.
 ## Siguiente paso concreto
 
 1. El CTO importa el repo en Vercel (desbloquea deploy y previews).
-2. Publicar las dos maquetas del jardín y que el CTO elija dirección visual (hito 2).
+2. El CTO elige dirección visual entre las maquetas A y B (hito 2).
 3. Hito 1 (lógica y API) en una rama, tras consultar la documentación actual de Upstash.
 4. El CTO responde las tres preguntas de los poemas y corrige el primer borrador.
 
