@@ -23,12 +23,18 @@ un poema, durante 15 días. Regalo personal del CTO. Repo privado.
   - Hito 4 (PR #7): manifest, icono de rosa, metas `apple-*`, nota de instalación (pasos en
     Safari; "Ábrelo en Safari" en navegadores internos como Instagram). Nombre provisional
     bajo el icono: "Jardín" (`public/manifest.webmanifest` e `index.html`). Hecho; **no
-    verificado en iPhone**. Auditoría de diseño (`web-design-guidelines` + `impeccable
-    audit`) lanzada el 2026-11-15; si no hay un PR posterior con sus hallazgos, repetirla.
+    verificado en iPhone**.
+  - Auditoría de diseño (`web-design-guidelines` + `impeccable audit`, 2026-11-16): seis
+    hallazgos de accesibilidad aplicados en `fix/auditoria` (foco visible, vista 2D, texto
+    de la etiqueta sin capullo, `role="status"` fijo). Contraste AA y tamaños táctiles sin
+    hallazgos. Nada en la interfaz revela el número de poemas. Solo probado en Chromium;
+    `:has()` exige iOS 15.4+.
   - Revisiones: `/code-review` en los cuatro PR de código y `/security-review` en la API, con
     hallazgos aplicados. Codex: no verificado. `web-design-guidelines` e `impeccable audit`
     pendientes (gate del hito 4).
-  - **Bloqueado:** crear el proyecto en Vercel por MCP devolvió 403. Lo hace el CTO desde el
+  - **Bloqueado:** crear el proyecto en Vercel por MCP devolvió 403 (reintentado el
+    2026-11-16; listar repos de GitHub desde Vercel da 401: la conexión Vercel-GitHub
+    necesita reautenticarse o acceso al repo privado). Lo hace el CTO desde el
     panel: importar `jardin-de-rosas`, añadir Upstash Redis del Marketplace y definir
     `STATE_KEY` distinto en producción (`jardin:prod`) y preview (`jardin:preview`).
   - Deuda anotada: chunk de la escena 246 kB gzip; fuera de producción una fecha simulada
@@ -58,7 +64,7 @@ un poema, durante 15 días. Regalo personal del CTO. Repo privado.
 1. El CTO conecta Vercel + Upstash + `STATE_KEY` (arriba).
 2. Con preview disponible: recorrer 15 días con `?today=`, dos `POST` simultáneos, y
    comprobar que ninguna respuesta revela el total.
-3. Aplicar los hallazgos de la auditoría de diseño y probar en un iPhone real.
+3. Probar en un iPhone real (lista al final del plan).
 4. Poemas: el CTO corrige el primer borrador y responde quién pintó la piedra.
 
 ## Pendiente del CTO
