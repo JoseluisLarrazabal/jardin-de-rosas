@@ -6,6 +6,7 @@ export async function respond(run: () => Promise<unknown>): Promise<Response> {
   try {
     return new Response(JSON.stringify(await run()), { headers })
   } catch (e) {
+    console.error(e)
     // Mensaje fijo: nunca se filtran valores de entorno ni detalles internos.
     const error = e instanceof ConfigError ? 'Servidor sin configurar' : 'Error del servidor'
     return new Response(JSON.stringify({ error }), { status: 500, headers })

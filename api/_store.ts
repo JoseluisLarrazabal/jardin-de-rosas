@@ -15,7 +15,12 @@ return {opened, last or ''}
 
 export class ConfigError extends Error {}
 
-export const stateKey = () => process.env.STATE_KEY || 'jardin:dev'
+export function stateKey(): string {
+  if (process.env.STATE_KEY) return process.env.STATE_KEY
+  // Producción nunca comparte clave con preview/dev.
+  if (process.env.VERCEL_ENV === 'production') throw new ConfigError('STATE_KEY requerida en producción')
+  return 'jardin:dev'
+}
 
 // fromEnv lee UPSTASH_REDIS_REST_* y, si faltan, KV_REST_API_* (integración de Vercel).
 export function getRedis(): Redis {

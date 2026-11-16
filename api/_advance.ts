@@ -11,7 +11,7 @@ export function advance(state: State, today: string, total: number): State {
 export function view<P>(state: State, today: string, total: number, poems: P[]) {
   return {
     poems: poems.slice(0, state.opened),
-    canOpen: state.opened < total && (state.lastDay === null || today > state.lastDay),
+    canOpen: advance(state, today, total) !== state,
     more: state.opened < total,
   }
 }

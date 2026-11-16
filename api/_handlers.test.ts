@@ -8,7 +8,13 @@ beforeEach(() => {
   for (const k of ['UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN', 'KV_REST_API_URL', 'KV_REST_API_TOKEN'])
     vi.stubEnv(k, undefined)
 })
-afterEach(() => vi.unstubAllEnvs())
+beforeEach(() => {
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+})
+afterEach(() => {
+  vi.unstubAllEnvs()
+  vi.restoreAllMocks()
+})
 
 describe('métodos', () => {
   it('state responde 405 a POST', async () => {
@@ -29,6 +35,19 @@ describe('sin credenciales de Redis', () => {
     const res = await call()
     expect(res.status).toBe(500)
     expect(res.headers.get('Cache-Control')).toBe('no-store')
+    expect(await res.json()).toEqual({ error: 'Servidor sin configurar' })
+  })
+
+  it.each([
+    ['state', () => state.fetch(new Request(url))],
+    ['open', () => open.fetch(new Request(url, { method: 'POST' }))],
+  ])('%s en producción sin STATE_KEY devuelve 500', async (_n, call) => {
+    vi.stubEnv('VERCEL_ENV', 'production')
+    vi.stubEnv('STATE_KEY', undefined)
+    vi.stubEnv('KV_REST_API_URL', 'https://example.invalid')
+    vi.stubEnv('KV_REST_API_TOKEN', 'x')
+    const res = await call()
+    expect(res.status).toBe(500)
     expect(await res.json()).toEqual({ error: 'Servidor sin configurar' })
   })
 })
