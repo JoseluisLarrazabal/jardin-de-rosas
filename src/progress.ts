@@ -17,8 +17,8 @@ export function parseState(raw: string | null, total: number): State {
   try {
     const s: unknown = JSON.parse(raw ?? '')
     const { opened, lastDay } = s as State
-    if (Number.isInteger(opened) && opened >= 0 && opened <= total && (lastDay === null || (typeof lastDay === 'string' && isDay(lastDay)))) {
-      return { opened, lastDay }
+    if (Number.isInteger(opened) && opened >= 0 && (lastDay === null || (typeof lastDay === 'string' && isDay(lastDay)))) {
+      return { opened: Math.min(opened, total), lastDay } // lista más corta que antes: se conserva el progreso
     }
   } catch {
     /* corrupto: estado inicial */

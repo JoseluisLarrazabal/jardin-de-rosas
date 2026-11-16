@@ -38,8 +38,10 @@ const Share = () => (
   </svg>
 )
 
-export default function InstallHint({ hidden }: { hidden: boolean }) {
-  const [k, setK] = useState(kind)
+// forced: la puerta de instalación está activa; la nota se muestra siempre, sin cerrar.
+export default function InstallHint({ hidden, forced }: { hidden: boolean; forced: boolean }) {
+  const [dismissed, setK] = useState(kind)
+  const k = forced ? detectInstall() : dismissed
   if (!k || hidden) return null
   const dismiss = () => {
     try {
@@ -63,9 +65,11 @@ export default function InstallHint({ hidden }: { hidden: boolean }) {
           </li>
         </ol>
       )}
-      <button type="button" className="close" onClick={dismiss} aria-label="Cerrar ayuda">
-        ×
-      </button>
+      {!forced && (
+        <button type="button" className="close" onClick={dismiss} aria-label="Cerrar ayuda">
+          ×
+        </button>
+      )}
     </aside>
   )
 }

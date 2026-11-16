@@ -9,17 +9,17 @@ export interface TagInfo {
 
 /** Texto de la etiqueta. Nunca revela cuánto falta ni cuántas hay. */
 /** `bud`: hay un capullo que brille a la vista (con WebGL y puestos libres). */
-export function tagInfo(s: { load: Load; canOpen: boolean; more: boolean; bud: boolean; gate?: boolean }): TagInfo {
+export function tagInfo(s: { load: Load; canOpen: boolean; more: boolean; bud: boolean; gate?: 'safari' | 'in-app' | null }): TagInfo {
   if (s.load === 'loading') return { text: 'Un momento…', action: 'none' }
   if (s.load === 'error') return { text: 'Algo falló. Toca para reintentar.', action: 'retry' }
-  if (s.canOpen && s.gate) return { text: 'Primero guárdalo en tu pantalla de inicio', action: 'none' }
+  if (s.canOpen && s.gate) return { text: s.gate === 'in-app' ? 'Primero ábrelo en Safari' : 'Primero guárdalo en tu pantalla de inicio', action: 'none' }
   if (s.canOpen) return { text: s.bud ? 'Toca el capullo que brilla' : 'Toca para abrir la de hoy', action: 'open' }
   if (s.more) return { text: 'La de hoy ya abrió. Vuelve mañana.', action: 'none' }
   return { text: 'El jardín es tuyo. Quédate un rato.', action: 'none' }
 }
 
 /** En iPhone Safari y la app instalada no comparten almacenamiento: antes de abrir el primer poema se pide instalar. */
-export const installGate = (hint: 'safari' | 'in-app' | null, opened: number) => hint !== null && opened === 0
+export const installGate = (hint: 'safari' | 'in-app' | null, opened: number) => (opened === 0 ? hint : null)
 
 /** Ayuda de instalación: 'safari' (pasos), 'in-app' (navegador interno de iOS, sin "Agregar a pantalla de inicio") o null.
  * iPadOS se presenta como Mac con táctil. */

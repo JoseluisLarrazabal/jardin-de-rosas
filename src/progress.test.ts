@@ -51,6 +51,9 @@ describe('parseState', () => {
     expect(parseState('{"opened":2,"lastDay":"2026-11-20"}', 3)).toEqual({ opened: 2, lastDay: '2026-11-20' })
     expect(parseState('{"opened":0,"lastDay":null}', 3)).toEqual(fresh)
   })
+  it('opened mayor que el total se acota, conservando lastDay', () => {
+    expect(parseState('{"opened":9,"lastDay":"2026-11-20"}', 3)).toEqual({ opened: 3, lastDay: '2026-11-20' })
+  })
   it.each([
     null,
     '',
@@ -61,7 +64,6 @@ describe('parseState', () => {
     '{"opened":"2","lastDay":null}',
     '{"opened":-1,"lastDay":null}',
     '{"opened":1.5,"lastDay":null}',
-    '{"opened":4,"lastDay":"2026-11-20"}',
     '{"opened":1,"lastDay":5}',
     '{"opened":1,"lastDay":"ayer"}',
   ])('inválido %j: estado inicial', (raw) => {

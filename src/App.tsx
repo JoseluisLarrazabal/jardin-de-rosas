@@ -114,7 +114,7 @@ export default function App() {
     await read(i, false)
   }
 
-  const gate = data.canOpen && installGate(hint, data.poems.length)
+  const gate = data.canOpen ? installGate(hint, data.poems.length) : null
   const canOpen = data.canOpen && !gate
   const tap = (i: number) => (i < data.poems.length ? void reread(i) : canOpen ? void open() : undefined)
 
@@ -176,7 +176,7 @@ export default function App() {
         )}
       </div>
 
-      <InstallHint hidden={!!reading} />
+      <InstallHint hidden={!!reading} forced={!!gate} />
 
       {poem && reading && <Poem poem={poem} fresh={reading.fresh} reduced={reduced} onClose={close} />}
     </div>

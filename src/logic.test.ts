@@ -66,15 +66,16 @@ describe('etiqueta', () => {
 
 describe('instalar antes de abrir', () => {
   it('solo con ayuda de instalación y sin poemas abiertos', () => {
-    expect(installGate('safari', 0)).toBe(true)
-    expect(installGate('in-app', 0)).toBe(true)
-    expect(installGate('safari', 1)).toBe(false)
-    expect(installGate(null, 0)).toBe(false)
+    expect(installGate('safari', 0)).toBe('safari')
+    expect(installGate('in-app', 0)).toBe('in-app')
+    expect(installGate('safari', 1)).toBeNull()
+    expect(installGate(null, 0)).toBeNull()
   })
   it('la etiqueta no ofrece abrir y no cuenta nada', () => {
-    const t = tagInfo({ load: 'ok', canOpen: true, more: true, bud: true, gate: true })
+    const t = tagInfo({ load: 'ok', canOpen: true, more: true, bud: true, gate: 'safari' })
     expect(t).toEqual({ text: 'Primero guárdalo en tu pantalla de inicio', action: 'none' })
-    expect(tagInfo({ load: 'ok', canOpen: true, more: true, bud: true, gate: false }).action).toBe('open')
+    expect(tagInfo({ load: 'ok', canOpen: true, more: true, bud: true, gate: 'in-app' }).text).toBe('Primero ábrelo en Safari')
+    expect(tagInfo({ load: 'ok', canOpen: true, more: true, bud: true, gate: null }).action).toBe('open')
   })
 })
 
