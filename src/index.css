@@ -47,8 +47,15 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .sr ul, .plain ul { list-style: none; margin: 0; padding: 0; }
 .plain { position: absolute; z-index: 2; inset: 0 0 110px; overflow-y: auto; padding: max(28px, env(safe-area-inset-top)) 20px 0; }
 .plain-note { font-family: var(--hand); font-size: 24px; color: var(--muted); margin: 0 0 16px; }
+.app:has(.install) .plain { padding-top: calc(env(safe-area-inset-top) + 132px); } /* la ayuda de instalación (arriba) no tapa la nota */
 .plain li { margin-bottom: 10px; }
-.plain button { width: 100%; min-height: 56px; padding: 10px 20px; text-align: left; background: var(--paper); border: 1.5px dashed var(--stitch); border-radius: 18px; font-size: 18px; }
+/* con foco de teclado dentro, la lista se muestra como hoja sobre la etiqueta */
+.sr:focus-within {
+  inset: auto 12px calc(max(24px, env(safe-area-inset-bottom) + 16px) + 84px) 12px; z-index: 4; width: auto; height: auto; max-height: 50dvh;
+  overflow-y: auto; clip-path: none; white-space: normal; padding: 20px; background: var(--paper); border-radius: 26px; box-shadow: 0 1px 0 var(--stitch), 0 24px 40px -18px var(--shadow);
+}
+.sr:focus-within li { margin-bottom: 10px; }
+.plain button, .sr:focus-within button { width: 100%; min-height: 56px; padding: 10px 20px; text-align: left; background: var(--paper); border: 1.5px dashed var(--stitch); border-radius: 18px; font-size: 18px; }
 
 /* ---- etiqueta de regalo ---- */
 .tag-wrap {
@@ -57,10 +64,13 @@ button { font: inherit; color: inherit; cursor: pointer; }
 }
 .tag {
   position: relative; display: flex; align-items: center; margin: 0; min-height: 52px; max-width: 100%; pointer-events: auto;
-  padding: 8px 26px 8px 40px; background: var(--kraft); border: 0; color: var(--ink);
+  padding: 8px 26px 8px 40px; background: none; border: 0; color: var(--ink);
   font-family: var(--hand); font-size: 25px; font-weight: 600; line-height: 1.1; text-align: left;
-  clip-path: polygon(14px 0, 100% 0, 100% 100%, 14px 100%, 0 50%); transform: rotate(-1.2deg); transition: transform 0.3s ease;
+  transform: rotate(-1.2deg); transition: transform 0.3s ease;
 }
+/* la forma kraft vive en ::after para que el foco (drop-shadow en el botón) no lo recorte el clip-path */
+.tag::after { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--kraft); clip-path: polygon(14px 0, 100% 0, 100% 100%, 14px 100%, 0 50%); }
+button.tag:focus-visible { outline: none; filter: drop-shadow(2px 0 0 var(--rose)) drop-shadow(-2px 0 0 var(--rose)) drop-shadow(0 2px 0 var(--rose)) drop-shadow(0 -2px 0 var(--rose)); }
 .tag::before { content: ''; position: absolute; left: 16px; top: 50%; width: 9px; height: 9px; margin-top: -4.5px; border-radius: 50%; background: var(--bg-deep); box-shadow: inset 0 0 0 1.5px var(--hair); }
 button.tag:hover { transform: rotate(-0.4deg) translateY(-2px); }
 button.tag:active { transform: rotate(-0.4deg) scale(0.98); }

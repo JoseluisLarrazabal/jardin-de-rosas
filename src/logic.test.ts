@@ -44,15 +44,18 @@ describe('slotOf', () => {
 })
 
 describe('etiqueta', () => {
-  const ok = { load: 'ok' as const, more: true }
+  const ok = { load: 'ok' as const, more: true, bud: true }
   it('hay rosa nueva', () => {
     expect(tagInfo({ ...ok, canOpen: true })).toEqual({ text: 'Toca el capullo que brilla', action: 'open' })
+  })
+  it('sin capullo visible (jardín lleno o sin escena): no habla de capullo', () => {
+    expect(tagInfo({ ...ok, canOpen: true, bud: false })).toEqual({ text: 'Toca para abrir la de hoy', action: 'open' })
   })
   it('ya abrió la de hoy', () => {
     expect(tagInfo({ ...ok, canOpen: false }).text).toBe('La de hoy ya abrió. Vuelve mañana.')
   })
   it('sin más: sin promesa de mañana ni cifras', () => {
-    const t = tagInfo({ load: 'ok', canOpen: false, more: false }).text
+    const t = tagInfo({ load: 'ok', canOpen: false, more: false, bud: true }).text
     expect(t).not.toMatch(/mañana|último|\d/i)
   })
   it('errores y carga tienen prioridad y ofrecen reintento', () => {

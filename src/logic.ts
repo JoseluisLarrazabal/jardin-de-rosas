@@ -8,11 +8,12 @@ export interface TagInfo {
 }
 
 /** Texto de la etiqueta. Nunca revela cuánto falta ni cuántas hay. */
-export function tagInfo(s: { load: Load; canOpen: boolean; more: boolean }): TagInfo {
+/** `bud`: hay un capullo que brille a la vista (con WebGL y puestos libres). */
+export function tagInfo(s: { load: Load; canOpen: boolean; more: boolean; bud: boolean }): TagInfo {
   if (s.load === 'loading') return { text: 'Un momento…', action: 'none' }
   if (s.load === 'offline') return { text: 'Sin conexión. Toca para reintentar.', action: 'retry' }
   if (s.load === 'error') return { text: 'Algo falló. Toca para reintentar.', action: 'retry' }
-  if (s.canOpen) return { text: 'Toca el capullo que brilla', action: 'open' }
+  if (s.canOpen) return { text: s.bud ? 'Toca el capullo que brilla' : 'Toca para abrir la de hoy', action: 'open' }
   if (s.more) return { text: 'La de hoy ya abrió. Vuelve mañana.', action: 'none' }
   return { text: 'El jardín es tuyo. Quédate un rato.', action: 'none' }
 }
