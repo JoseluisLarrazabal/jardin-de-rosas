@@ -1,41 +1,69 @@
-export interface Poem {
-  title?: string
-  lines: string[]
-}
+import { advance, INITIAL, isDay, KEY, localDay, parseState, view, type State } from './progress'
+import type { Poem } from './poems'
+
+export type { Poem }
 export interface GardenState {
   poems: Poem[]
   canOpen: boolean
   more: boolean
 }
-export class ApiError extends Error {
-  kind: 'offline' | 'error'
-  constructor(kind: 'offline' | 'error') {
-    super(kind)
-    this.kind = kind
+
+// Si localStorage falla, el estado vive aquí durante la sesión.
+let mem: State = INITIAL
+let simDay: string | null = null
+
+// Herramientas de prueba: solo existen en desarrollo (?today=AAAA-MM-DD, ?reset).
+if (import.meta.env.DEV) {
+  const q = new URLSearchParams(location.search)
+  const t = q.get('today')
+  if (t && isDay(t)) simDay = t
+  if (q.has('reset')) {
+    try {
+      localStorage.removeItem(KEY)
+    } catch {
+      /* nada que borrar */
+    }
   }
 }
 
-const isState = (x: unknown): x is GardenState => {
-  const s = x as GardenState
-  return !!s && Array.isArray(s.poems) && typeof s.canOpen === 'boolean' && typeof s.more === 'boolean'
-}
+const today = () => simDay ?? localDay(new Date())
 
-
-async function call(method: 'GET' | 'POST', path: string): Promise<GardenState> {
-  if (import.meta.env.DEV && new URLSearchParams(location.search).has('mock')) return (await import('./mock')).mock(method)
-  let res: Response
+function read(total: number): State {
+  let raw: string | null = null
   try {
-    res = await fetch(path, { method, headers: { accept: 'application/json' } })
+    raw = localStorage.getItem(KEY)
   } catch {
-    throw new ApiError('offline')
+    /* inaccesible: se usa la memoria */
   }
-  const json = res.headers.get('content-type')?.includes('json')
-  if (import.meta.env.DEV && (res.status === 404 || !json)) return (await import('./mock')).mock(method) // sin servidor de API
-  if (!res.ok || !json) throw new ApiError('error')
-  const data: unknown = await res.json().catch(() => null)
-  if (!isState(data)) throw new ApiError('error')
-  return data
+  const s = parseState(raw, total)
+  return mem.opened > s.opened ? mem : s
 }
 
-export const getState = () => call('GET', '/api/state')
-export const openNext = () => call('POST', '/api/open')
+async function load() {
+  try {
+    return (await import('./poems')).poems
+  } catch {
+    throw new Error('poems')
+  }
+}
+
+export async function getState(): Promise<GardenState> {
+  const poems = await load()
+  return view(read(poems.length), today(), poems.length, poems)
+}
+
+export async function openNext(): Promise<GardenState> {
+  const poems = await load()
+  const cur = read(poems.length)
+  const next = advance(cur, today(), poems.length)
+  if (next !== cur) {
+    mem = next
+    try {
+      localStorage.setItem(KEY, JSON.stringify(next))
+    } catch {
+      /* se muestra igual; vive en memoria */
+    }
+    void Promise.resolve(navigator.storage?.persist?.()).catch(() => {})
+  }
+  return view(next, today(), poems.length, poems)
+}

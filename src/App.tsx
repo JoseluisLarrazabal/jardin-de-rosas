@@ -1,7 +1,7 @@
 import { Component, lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { ApiError, getState, openNext, type GardenState } from './api'
-import { SLOT_COUNT, tagInfo, type Load } from './logic'
-import InstallHint from './ui/InstallHint'
+import { getState, openNext, type GardenState } from './api'
+import { installGate, SLOT_COUNT, tagInfo, type Load } from './logic'
+import InstallHint, { detectInstall } from './ui/InstallHint'
 import Poem from './ui/Poem'
 
 const Garden = lazy(() => import('./scene/Garden'))
@@ -47,20 +47,21 @@ export default function App() {
   const [focus, setFocus] = useState<number | null>(null)
   const [reading, setReading] = useState<{ idx: number; fresh: boolean } | null>(null)
   const [webgl, setWebgl] = useState(hasWebGL)
+  const [hint] = useState(detectInstall)
   const busy = useRef(false)
   const retryOpen = useRef(false)
   const tagRef = useRef<HTMLButtonElement>(null)
   const appRef = useRef<HTMLDivElement>(null)
 
-  const fail = (e: unknown) => setLoad(e instanceof ApiError ? e.kind : 'error')
+  const fail = () => setLoad('error')
 
   const reload = useCallback(async () => {
     setLoad('loading')
     try {
       setData(await getState())
       setLoad('ok')
-    } catch (e) {
-      fail(e)
+    } catch {
+      fail()
     }
   }, [])
   useEffect(() => {
@@ -100,9 +101,9 @@ export default function App() {
         await read(next.poems.length - 1, fresh, fresh && bud)
       }
       else busy.current = false
-    } catch (e) {
+    } catch {
       retryOpen.current = true
-      fail(e)
+      fail()
       busy.current = false
     }
   }
@@ -113,7 +114,9 @@ export default function App() {
     await read(i, false)
   }
 
-  const tap = (i: number) => (i < data.poems.length ? void reread(i) : data.canOpen ? void open() : undefined)
+  const gate = data.canOpen ? installGate(hint, data.poems.length) : null
+  const canOpen = data.canOpen && !gate
+  const tap = (i: number) => (i < data.poems.length ? void reread(i) : canOpen ? void open() : undefined)
 
   const close = () => {
     setReading(null)
@@ -122,7 +125,7 @@ export default function App() {
     requestAnimationFrame(() => (tagRef.current ?? appRef.current)?.focus({ preventScroll: true }))
   }
 
-  const tag = tagInfo({ load, canOpen: data.canOpen, more: data.more, bud: webgl && bud })
+  const tag = tagInfo({ load, canOpen: data.canOpen, more: data.more, bud: webgl && bud, gate })
   const onTag = () => (tag.action === 'open' ? void open() : tag.action === 'retry' ? void (retryOpen.current ? open() : reload()) : undefined)
   const poem = reading && data.poems[reading.idx]
 
@@ -132,7 +135,7 @@ export default function App() {
         <div className="stage" aria-hidden="true">
           <SceneBoundary onFail={() => setWebgl(false)}>
             <Suspense fallback={null}>
-              <Garden count={data.poems.length} canOpen={data.canOpen && load === 'ok'} focus={focus} reduced={reduced} onTap={tap} onFocused={signal} onBloomed={signal} />
+              <Garden count={data.poems.length} canOpen={canOpen && load === 'ok'} focus={focus} reduced={reduced} onTap={tap} onFocused={signal} onBloomed={signal} />
             </Suspense>
           </SceneBoundary>
         </div>
@@ -148,7 +151,7 @@ export default function App() {
               </button>
             </li>
           ))}
-          {data.canOpen && load === 'ok' && (
+          {canOpen && load === 'ok' && (
             <li>
               <button type="button" onClick={() => void open()}>
                 Abrir la rosa de hoy
@@ -166,9 +169,14 @@ export default function App() {
             {tag.text}
           </button>
         )}
+        {gate && load === 'ok' && (
+          <button type="button" className="tag-alt" onClick={() => void open()}>
+            Abrir aquí de todos modos
+          </button>
+        )}
       </div>
 
-      <InstallHint hidden={!!reading} />
+      <InstallHint hidden={!!reading} forced={!!gate} />
 
       {poem && reading && <Poem poem={poem} fresh={reading.fresh} reduced={reduced} onClose={close} />}
     </div>

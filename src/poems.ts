@@ -1,4 +1,4 @@
-// Un poema ya abierto no se edita, no se borra ni se reordena.
+// Un poema ya abierto no se edita, no se borra ni se reordena: solo se añaden al final.
 export type Poem = { title?: string; lines: string[] }
 
 // PROVISIONAL: textos de prueba, se reemplazan por los definitivos.
