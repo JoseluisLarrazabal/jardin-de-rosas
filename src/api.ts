@@ -16,15 +16,21 @@ const TOKEN = 'gwAAAAAAAXtXAAIKQHAxamFyZGluX2FwcA02jIVH7SlhI-E39uLzk41K-P-f0kvEH
 const KEY = import.meta.env.DEV ? 'jardin:dev' : 'jardin:prod'
 
 async function call(cmd: string[]): Promise<unknown> {
-  const res = await fetch(URL, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${TOKEN}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify(cmd),
-    signal: AbortSignal.timeout(10000), // sin red a medias, que no se quede colgado
-  })
-  const body = (await res.json()) as { result?: unknown; error?: string }
-  if (!res.ok || body.error) throw new Error('servidor')
-  return body.result
+  const ctl = new AbortController()
+  const t = setTimeout(() => ctl.abort(), 10000) // sin red a medias, que no se quede colgado (AbortSignal.timeout no existe en Safari < 16)
+  try {
+    const res = await fetch(URL, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${TOKEN}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(cmd),
+      signal: ctl.signal,
+    })
+    const body = (await res.json()) as { result?: unknown; error?: string }
+    if (!res.ok || body.error) throw new Error('servidor')
+    return body.result
+  } finally {
+    clearTimeout(t)
+  }
 }
 
 async function load() {

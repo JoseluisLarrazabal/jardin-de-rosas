@@ -78,7 +78,7 @@ button.tag:active { transform: rotate(-0.4deg) scale(0.98); }
 
 /* ---- hoja del poema: flotante, con costura punteada ---- */
 .sheet {
-  position: fixed; inset: auto 12px max(12px, env(safe-area-inset-bottom)) 12px; margin: 0; padding: 0; border: 0;
+  position: fixed; inset: auto 8px max(12px, env(safe-area-inset-bottom)) 8px; margin: 0; padding: 0; border: 0;
   width: auto; max-width: none; height: auto; max-height: min(58dvh, 560px); overflow: visible; color: var(--ink);
   background: var(--paper); border-radius: 26px; box-shadow: 0 1px 0 var(--stitch), 0 24px 40px -18px var(--shadow);
   animation: rise 0.8s cubic-bezier(0.16, 1, 0.3, 1) both;
@@ -88,12 +88,12 @@ button.tag:active { transform: rotate(-0.4deg) scale(0.98); }
 .sheet.out { animation: sink 0.32s ease-in both; }
 .sheet:focus-visible, .sheet-scroll:focus-visible { outline: none; }
 .sheet-seam { position: absolute; inset: 9px; border: 1.5px dashed var(--stitch); border-radius: 18px; pointer-events: none; }
-.sheet-scroll { overflow-y: auto; overscroll-behavior: contain; padding: 58px 32px 32px; max-height: inherit; }
+.sheet-scroll { overflow-y: auto; overscroll-behavior: contain; padding: 58px 18px 28px; max-height: inherit; }
 .sheet h2 { margin: 0 0 14px; font: 600 30px/1 var(--hand); color: var(--rose); padding-right: 64px; }
-.poem { font-size: 19px; line-height: 1.55; font-variation-settings: 'opsz' 24; text-wrap: balance; }
+.poem { font-size: 16px; line-height: 1.5; font-variation-settings: 'opsz' 24; }
 .poem p { margin: 0 0 18px; }
 .poem p:last-child { margin-bottom: 0; }
-.v { display: block; opacity: 0; transform: translateY(8px); animation: verse 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+.v { display: block; padding-left: 1.4em; text-indent: -1.4em; /* sangría francesa: la continuación de un verso largo se nota */ opacity: 0; transform: translateY(8px); animation: verse 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
 .close {
   position: absolute; z-index: 1; top: 12px; right: 12px; min-width: 44px; min-height: 44px; padding: 0 14px;
   background: var(--paper); border: 0; border-radius: 22px; font: 600 23px/1 var(--hand); color: var(--muted);
