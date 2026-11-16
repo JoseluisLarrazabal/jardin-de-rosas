@@ -3,18 +3,22 @@ import { installHint } from '../logic'
 
 const KEY = 'jardin-ayuda-instalar'
 
-function kind() {
-  try {
-    if (localStorage.getItem(KEY)) return null
-  } catch {
-    /* sin almacenamiento: se muestra y punto */
-  }
+export function detectInstall() {
   const standalone = (navigator as Navigator & { standalone?: boolean }).standalone === true || matchMedia('(display-mode: standalone)').matches
   return installHint({
     userAgent: navigator.userAgent,
     standalone,
     maxTouchPoints: navigator.maxTouchPoints,
   })
+}
+
+function kind() {
+  try {
+    if (localStorage.getItem(KEY)) return null
+  } catch {
+    /* sin almacenamiento: se muestra y punto */
+  }
+  return detectInstall()
 }
 
 /** Icono de Compartir de iOS: cuadro abierto con flecha hacia arriba. */

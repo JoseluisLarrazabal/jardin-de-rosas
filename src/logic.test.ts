@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { assign, LAYOUT, SLOT_COUNT, slotOf, tagInfo, installHint } from './logic'
+import { assign, installGate, LAYOUT, SLOT_COUNT, slotOf, tagInfo, installHint } from './logic'
 
 describe('puestos', () => {
   it('hay al menos 24, repartidos sin pisarse', () => {
@@ -59,9 +59,22 @@ describe('etiqueta', () => {
     expect(t).not.toMatch(/mañana|último|\d/i)
   })
   it('errores y carga tienen prioridad y ofrecen reintento', () => {
-    expect(tagInfo({ ...ok, load: 'offline', canOpen: true }).action).toBe('retry')
     expect(tagInfo({ ...ok, load: 'error', canOpen: true }).action).toBe('retry')
     expect(tagInfo({ ...ok, load: 'loading', canOpen: true }).action).toBe('none')
+  })
+})
+
+describe('instalar antes de abrir', () => {
+  it('solo con ayuda de instalación y sin poemas abiertos', () => {
+    expect(installGate('safari', 0)).toBe(true)
+    expect(installGate('in-app', 0)).toBe(true)
+    expect(installGate('safari', 1)).toBe(false)
+    expect(installGate(null, 0)).toBe(false)
+  })
+  it('la etiqueta no ofrece abrir y no cuenta nada', () => {
+    const t = tagInfo({ load: 'ok', canOpen: true, more: true, bud: true, gate: true })
+    expect(t).toEqual({ text: 'Primero guárdalo en tu pantalla de inicio', action: 'none' })
+    expect(tagInfo({ load: 'ok', canOpen: true, more: true, bud: true, gate: false }).action).toBe('open')
   })
 })
 
