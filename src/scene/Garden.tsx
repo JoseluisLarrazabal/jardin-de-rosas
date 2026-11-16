@@ -1,0 +1,454 @@
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Canvas, useFrame, useThree } from '@react-three/fiber'
+import * as THREE from 'three'
+import { assign, LAYOUT, mulberry, pathX, RX, RZ, type Bud, type Slot } from '../logic'
+
+const DEG = Math.PI / 180
+const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v))
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t
+const easeO = (k: number) => 1 - Math.pow(1 - k, 3)
+const L = (color: number, o: THREE.MeshLambertMaterialParameters = {}) => new THREE.MeshLambertMaterial({ color, ...o })
+const ROSE_SCALE = 1.2
+
+/* ---------- rosa procedural: pétalos opacos, apertura 0..1 ---------- */
+const LAYERS = [
+  { n: 3, r: 0.028, h: 0.3, w: 0.2, y: 0, c0: -0.02, c1: 0.3, curl: -0.25 },
+  { n: 4, r: 0.05, h: 0.34, w: 0.26, y: 0, c0: 0.03, c1: 0.55, curl: -0.18 },
+  { n: 5, r: 0.075, h: 0.38, w: 0.31, y: -0.01, c0: 0.07, c1: 0.85, curl: -0.05 },
+  { n: 6, r: 0.1, h: 0.41, w: 0.34, y: -0.02, c0: 0.11, c1: 1.12, curl: 0.05 },
+  { n: 7, r: 0.12, h: 0.42, w: 0.36, y: -0.03, c0: 0.15, c1: 1.38, curl: 0.12 },
+]
+const LCOL = [0x8e1030, 0xa51434, 0xbc1d3f, 0xd13a58, 0xe46a80]
+const petalGeo = LAYERS.map((Ly) => {
+  const g = new THREE.PlaneGeometry(1, 1, 6, 6)
+  const p = g.attributes.position
+  const col = new Float32Array(p.count * 3)
+  for (let i = 0; i < p.count; i++) {
+    const u = p.getX(i)
+    const v = p.getY(i) + 0.5
+    const wp = (0.45 + 0.55 * Math.sin(Math.PI * (0.15 + 0.7 * v))) * (1 - 0.3 * Math.pow(v, 6))
+    p.setXYZ(i, u * Ly.w * wp * 1.6, v * Ly.h, Ly.curl * v * v * Ly.h * 2 - 0.22 * Ly.w * Math.pow(u * 2, 2) * wp)
+    col.fill(0.7 + 0.4 * v, i * 3, i * 3 + 3)
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3))
+  g.computeVertexNormals()
+  return g
+})
+const stemMat = L(0x6e8f5c)
+const leafMat = L(0x7fa06b, { side: THREE.DoubleSide })
+const calyxMat = L(0x5e8250)
+const stemGeo = new THREE.CylinderGeometry(0.016, 0.02, 1, 6)
+const leafGeo = new THREE.SphereGeometry(0.1, 10, 6)
+const calyxGeo = new THREE.ConeGeometry(0.085, 0.17, 8)
+
+let dotTex: THREE.CanvasTexture | null = null
+const dotTexture = () => {
+  if (dotTex) return dotTex
+  const c = document.createElement('canvas')
+  c.width = c.height = 128
+  const g = c.getContext('2d')!
+  const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64)
+  gr.addColorStop(0, 'rgba(255,224,150,.95)')
+  gr.addColorStop(0.35, 'rgba(255,200,120,.45)')
+  gr.addColorStop(1, 'rgba(255,200,120,0)')
+  g.fillStyle = gr
+  g.fillRect(0, 0, 128, 128)
+  return (dotTex = new THREE.CanvasTexture(c))
+}
+
+const SP = 14
+function buildRose(slot: Slot) {
+  const rng = mulberry(slot.seed)
+  const group = new THREE.Group()
+  const head = new THREE.Group()
+  const mats = LCOL.map(
+    (c) => new THREE.MeshLambertMaterial({ color: c, vertexColors: true, side: THREE.DoubleSide, emissive: 0xff9a6e, emissiveIntensity: 0 }),
+  )
+  const H = slot.stem
+  head.position.y = H
+  const stem = new THREE.Mesh(stemGeo, stemMat)
+  stem.scale.y = H
+  stem.position.y = H / 2
+  group.add(stem)
+  for (let k = 0; k < 2; k++) {
+    const lf = new THREE.Mesh(leafGeo, leafMat)
+    const a = k * Math.PI + rng()
+    lf.scale.set(1.1, 0.1, 0.55)
+    lf.position.set(Math.cos(a) * 0.12, H * (0.32 + k * 0.14), Math.sin(a) * 0.12)
+    lf.rotation.set(0, -a, 0.45)
+    group.add(lf)
+  }
+  const cal = new THREE.Mesh(calyxGeo, calyxMat)
+  cal.rotation.x = Math.PI
+  cal.position.y = -0.03
+  head.add(cal)
+  const petals: { m: THREE.Mesh; li: number; jit: number }[] = []
+  LAYERS.forEach((Ly, li) => {
+    for (let k = 0; k < Ly.n; k++) {
+      const a = (k / Ly.n) * Math.PI * 2 + li * 0.8 + (rng() - 0.5) * 0.25
+      const m = new THREE.Mesh(petalGeo[li], mats[li])
+      m.rotation.order = 'YXZ'
+      m.rotation.y = a
+      m.position.set(Math.sin(a) * Ly.r, Ly.y + 0.02, Math.cos(a) * Ly.r)
+      head.add(m)
+      petals.push({ m, li, jit: (rng() - 0.5) * 0.12 })
+    }
+  })
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: dotTexture(), transparent: true, depthWrite: false, opacity: 0 }))
+  halo.renderOrder = 2
+  halo.position.y = 0.2
+  head.add(halo)
+  const spPos = new Float32Array(SP * 3)
+  const spSeed = Array.from({ length: SP }, () => [rng() * 6.28, rng(), 0.25 + rng() * 0.4])
+  const spGeo = new THREE.BufferGeometry()
+  spGeo.setAttribute('position', new THREE.BufferAttribute(spPos, 3))
+  const sparks = new THREE.Points(
+    spGeo,
+    new THREE.PointsMaterial({ map: dotTexture(), size: 0.16, transparent: true, depthWrite: false, color: 0xffe9a8 }),
+  )
+  sparks.frustumCulled = false
+  group.add(sparks)
+  group.add(head)
+  group.scale.setScalar(ROSE_SCALE)
+  group.rotation.y = rng() * 6.28
+  return { group, head, petals, mats, halo, sparks, spPos, spGeo, spSeed, H, ph: rng() * 6.28 }
+}
+
+function applyOpen(r: ReturnType<typeof buildRose>, o: number) {
+  for (const p of r.petals) {
+    const Ly = LAYERS[p.li]
+    const k = easeO(clamp((o - (4 - p.li) * 0.11) / 0.56, 0, 1))
+    p.m.rotation.x = lerp(Ly.c0, Ly.c1 + p.jit, k)
+  }
+  r.head.scale.setScalar(lerp(0.9, 1, easeO(o)))
+}
+
+interface RoseProps {
+  slot: Slot
+  open: boolean
+  glow: boolean
+  reduced: boolean
+  onTap: () => void
+}
+function Rose({ slot, open, glow, reduced, onTap }: RoseProps) {
+  const r = useMemo(() => buildRose(slot), [slot])
+  const st = useRef({ o: open ? 1 : 0, shown: -1, g: 0 })
+  useEffect(
+    () => () => {
+      r.mats.forEach((m) => m.dispose())
+      r.halo.material.dispose()
+      r.sparks.material.dispose()
+      r.spGeo.dispose()
+    },
+    [r],
+  )
+  useFrame((state, dtRaw) => {
+    const s = st.current
+    const dt = Math.min(dtRaw, 0.05)
+    const goal = open ? 1 : 0
+    s.o = reduced ? goal : s.o + clamp(goal - s.o, -dt * 0.5, dt * 0.5) // ~2 s de apertura
+    if (s.o !== s.shown) {
+      applyOpen(r, s.o)
+      s.shown = s.o
+    }
+    const t = state.clock.elapsedTime
+    if (!reduced) {
+      r.head.rotation.z = Math.sin(t * 0.9 + r.ph) * 0.025
+      r.head.rotation.x = Math.cos(t * 0.7 + r.ph) * 0.02
+    }
+    s.g += ((glow ? 1 : 0) - s.g) * (1 - Math.exp(-dt * 3))
+    const g = s.g * (1 - s.o)
+    const pulse = reduced ? 0.7 : 0.5 + 0.5 * Math.sin(t * 2.6)
+    r.mats.forEach((m) => (m.emissiveIntensity = g * (0.22 + 0.3 * pulse)))
+    r.halo.visible = g > 0.02
+    r.halo.material.opacity = g * (0.55 + 0.4 * pulse)
+    r.halo.scale.setScalar(lerp(0.9, 1.35, pulse))
+    r.sparks.visible = g > 0.02 && !reduced
+    if (r.sparks.visible) {
+      for (let i = 0; i < SP; i++) {
+        const q = r.spSeed[i]
+        const u = (t * q[2] * 0.35 + q[1]) % 1
+        const a = q[0] + t * 0.4
+        r.spPos[i * 3] = Math.cos(a) * (0.25 + u * 0.25)
+        r.spPos[i * 3 + 1] = r.H + 0.1 + u * 0.9
+        r.spPos[i * 3 + 2] = Math.sin(a) * (0.25 + u * 0.25)
+      }
+      r.spGeo.attributes.position.needsUpdate = true
+      r.sparks.material.opacity = g
+    }
+  })
+  return (
+    <group position={[slot.x, 0, slot.z]}>
+      <primitive object={r.group} />
+      {/* zona táctil invisible: ~1,1 unidades de diámetro, > 44 px en un móvil */}
+      <mesh
+        position={[0, (slot.stem + 0.25) * ROSE_SCALE, 0]}
+        onClick={(e) => {
+          if (e.delta > 6) return // fue un arrastre
+          e.stopPropagation()
+          onTap()
+        }}
+      >
+        <sphereGeometry args={[0.6, 8, 6]} />
+        <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+      </mesh>
+    </group>
+  )
+}
+
+/* ---------- capullos decorativos (y puestos aún sin usar): una sola malla instanciada ---------- */
+const BUD_COLORS = ['#C0213F', '#E4607A', '#F08FA2', '#A81C3C', '#E87B8C', '#F4B1BE'].map((h) => new THREE.Color(h))
+const MAX_BUDS = 120
+function Buds({ items }: { items: Bud[] }) {
+  const bud = useRef<THREE.InstancedMesh>(null)
+  const cal = useRef<THREE.InstancedMesh>(null)
+  const stm = useRef<THREE.InstancedMesh>(null)
+  const lf = useRef<THREE.InstancedMesh>(null)
+  useLayoutEffect(() => {
+    const dm = new THREE.Object3D()
+    items.forEach((d, i) => {
+      dm.rotation.set(0, d.a, 0)
+      dm.position.set(d.x, d.h + 0.13 * d.s, d.z)
+      dm.scale.set(d.s, d.s * 1.5, d.s)
+      dm.updateMatrix()
+      bud.current!.setMatrixAt(i, dm.matrix)
+      bud.current!.setColorAt(i, BUD_COLORS[d.c])
+      dm.position.set(d.x, d.h, d.z)
+      dm.scale.set(d.s, d.s, d.s)
+      dm.updateMatrix()
+      cal.current!.setMatrixAt(i, dm.matrix)
+      dm.position.set(d.x, d.h / 2, d.z)
+      dm.scale.set(1, d.h, 1)
+      dm.updateMatrix()
+      stm.current!.setMatrixAt(i, dm.matrix)
+      for (let k = 0; k < 2; k++) {
+        const a = d.a + k * Math.PI
+        dm.position.set(d.x + Math.cos(a) * 0.08, d.h * (0.3 + k * 0.15), d.z + Math.sin(a) * 0.08)
+        dm.rotation.set(0, -a, 0.45)
+        dm.scale.set(0.8, 0.09, 0.45)
+        dm.updateMatrix()
+        lf.current!.setMatrixAt(i * 2 + k, dm.matrix)
+      }
+    })
+    for (const [m, n] of [[bud, 1], [cal, 1], [stm, 1], [lf, 2]] as const) {
+      const im = m.current!
+      im.count = items.length * n
+      im.instanceMatrix.needsUpdate = true
+      if (im.instanceColor) im.instanceColor.needsUpdate = true
+    }
+  }, [items])
+  return (
+    <>
+      <instancedMesh ref={bud} args={[undefined, undefined, MAX_BUDS]} frustumCulled={false}>
+        <sphereGeometry args={[0.1, 12, 10]} />
+        <meshLambertMaterial />
+      </instancedMesh>
+      <instancedMesh ref={cal} args={[undefined, calyxMat, MAX_BUDS]} frustumCulled={false}>
+        <coneGeometry args={[0.07, 0.13, 8]} onUpdate={(g) => g.rotateX(Math.PI)} />
+      </instancedMesh>
+      <instancedMesh ref={stm} args={[stemGeo, stemMat, MAX_BUDS]} frustumCulled={false} />
+      <instancedMesh ref={lf} args={[leafGeo, leafMat, MAX_BUDS * 2]} frustumCulled={false} />
+    </>
+  )
+}
+
+/* ---------- diorama: peana, musgo, anillo dorado, vallita, piedras, sombra ---------- */
+function buildBase() {
+  const g = new THREE.Group()
+  const plinth = new THREE.Mesh(new THREE.CylinderGeometry(1, 1.04, 0.5, 64), L(0xf1d5d2))
+  plinth.scale.set(RX + 0.12, 1, RZ + 0.12)
+  plinth.position.y = -0.27
+  const moss = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 0.12, 64), L(0xa2b78f))
+  moss.scale.set(RX, 1, RZ)
+  moss.position.y = -0.04
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(1, 0.017, 6, 96), L(0xd9b554))
+  ring.rotation.x = Math.PI / 2
+  ring.scale.set(RX + 0.12, RZ + 0.12, 1)
+  ring.position.y = -0.015
+  g.add(plinth, moss, ring)
+  const FX = RX - 0.3
+  const FZ = RZ - 0.3
+  const posts: number[] = []
+  for (let i = 0; i < 52; i++) {
+    const t = (i / 52) * Math.PI * 2
+    if (Math.abs(t - Math.PI / 2) > 0.2) posts.push(t)
+  }
+  const postMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.07, 0.34, 0.05), L(0xfbefe6), posts.length)
+  const capMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(0.04, 8, 6), L(0xd9b554), posts.length)
+  const dm = new THREE.Object3D()
+  posts.forEach((t, i) => {
+    dm.position.set(Math.cos(t) * FX, 0.13, Math.sin(t) * FZ)
+    dm.rotation.set(0, -Math.atan2(FZ * Math.cos(t), -FX * Math.sin(t)), 0)
+    dm.updateMatrix()
+    postMesh.setMatrixAt(i, dm.matrix)
+    dm.position.y = 0.32
+    dm.updateMatrix()
+    capMesh.setMatrixAt(i, dm.matrix)
+  })
+  g.add(postMesh, capMesh)
+  for (const y of [0.14, 0.26]) {
+    const tg = new THREE.TorusGeometry(1, 0.012, 5, 96, Math.PI * 2 - 0.46)
+    tg.rotateZ(Math.PI / 2 + 0.23)
+    const r = new THREE.Mesh(tg, L(0xfbefe6))
+    r.rotation.x = Math.PI / 2
+    r.scale.set(FX, FZ, 1)
+    r.position.y = y
+    g.add(r)
+  }
+  const stones = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.2, 0.22, 0.05, 10), L(0xefdcd2), 6)
+  for (let i = 0; i < 6; i++) {
+    const z = 3.45 - i * 0.36
+    dm.position.set(pathX(z), 0.03, z)
+    dm.rotation.set(0, i, 0)
+    dm.scale.set(1.1 - i * 0.03, 1, 0.8)
+    dm.updateMatrix()
+    stones.setMatrixAt(i, dm.matrix)
+  }
+  g.add(stones)
+  return g
+}
+function buildShadow() {
+  const c = document.createElement('canvas')
+  c.width = c.height = 128
+  const x = c.getContext('2d')!
+  const gr = x.createRadialGradient(64, 64, 10, 64, 64, 64)
+  gr.addColorStop(0, 'rgba(75,32,48,.38)')
+  gr.addColorStop(1, 'rgba(75,32,48,0)')
+  x.fillStyle = gr
+  x.fillRect(0, 0, 128, 128)
+  const m = new THREE.Mesh(
+    new THREE.PlaneGeometry(1, 1),
+    new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false }),
+  )
+  m.rotation.x = -Math.PI / 2
+  m.scale.set(RX * 2.6, RZ * 2.45, 1)
+  m.position.y = -0.53
+  return m
+}
+
+/* ---------- cámara: arrastre gira un poco; enfocar acerca la cámara con la rosa en la mitad alta ---------- */
+const LOOK0 = new THREE.Vector3(0, 0.2, 0.2)
+function Rig({ focus, reduced, garden }: { focus: number | null; reduced: boolean; garden: React.RefObject<THREE.Group | null> }) {
+  const gl = useThree((s) => s.gl)
+  const s = useRef({ yaw: 0, yawS: 0, f: 0, last: 0 })
+  const tmp = useMemo(() => ({ look: new THREE.Vector3(), head: new THREE.Vector3(), pos: new THREE.Vector3() }), [])
+  if (focus !== null) s.current.last = focus
+  useEffect(() => {
+    const el = gl.domElement
+    let down: { x: number; yaw: number } | null = null
+    const pd = (e: PointerEvent) => {
+      down = { x: e.clientX, yaw: s.current.yaw }
+    }
+    const pm = (e: PointerEvent) => {
+      if (down) s.current.yaw = clamp(down.yaw + (e.clientX - down.x) * 0.006, -0.9, 0.9)
+    }
+    const pu = () => (down = null)
+    el.addEventListener('pointerdown', pd)
+    el.addEventListener('pointermove', pm)
+    el.addEventListener('pointerup', pu)
+    el.addEventListener('pointercancel', pu)
+    return () => {
+      el.removeEventListener('pointerdown', pd)
+      el.removeEventListener('pointermove', pm)
+      el.removeEventListener('pointerup', pu)
+      el.removeEventListener('pointercancel', pu)
+    }
+  }, [gl])
+  useFrame(({ camera, size }, dtRaw) => {
+    const dt = Math.min(dtRaw, 0.05)
+    const q = s.current
+    const cam = camera as THREE.PerspectiveCamera
+    const lock = focus !== null // leyendo: el jardín no gira
+    q.yawS = reduced || lock ? q.yawS : q.yawS + (q.yaw - q.yawS) * (1 - Math.exp(-dt * 12))
+    if (garden.current) {
+      garden.current.rotation.y = q.yawS
+      garden.current.updateMatrixWorld(true)
+    }
+    const goal = focus !== null ? 1 : 0
+    q.f = reduced || Math.abs(goal - q.f) < 0.002 ? goal : q.f + (goal - q.f) * (1 - Math.exp(-dt * 4))
+    const tanH = Math.tan((cam.fov * DEG) / 2)
+    const aspect = size.width / size.height
+    const dBase = Math.max(10, (RX + 0.5) / (tanH * aspect), (RZ + 0.4) / (tanH * 1.5))
+    const el = lerp(52, 42, q.f) * DEG
+    const dist = lerp(dBase, dBase * 0.78, q.f)
+    tmp.look.copy(LOOK0)
+    if (q.f > 0) {
+      const sl = LAYOUT.slots[q.last]
+      tmp.head.set(sl.x, (sl.stem + 0.1) * ROSE_SCALE, sl.z).applyAxisAngle(THREE.Object3D.DEFAULT_UP, q.yawS)
+      // la rosa queda en el ~22 % superior de la pantalla; la hoja ocupa como mucho el 60 % de abajo
+      const shift = 0.3 * 2 * dist * tanH
+      tmp.head.y -= Math.cos(el) * shift
+      tmp.head.z += Math.sin(el) * shift
+      tmp.look.lerp(tmp.head, q.f)
+    }
+    cam.position.set(tmp.look.x, tmp.look.y + Math.sin(el) * dist, tmp.look.z + Math.cos(el) * dist)
+    cam.lookAt(tmp.look)
+  })
+  return null
+}
+
+function Scene(props: GardenProps) {
+  const garden = useRef<THREE.Group>(null)
+  const base = useMemo(buildBase, [])
+  const shadow = useMemo(buildShadow, [])
+  const a = useMemo(() => assign(props.count, props.canOpen), [props.count, props.canOpen])
+  const rest = a.glow ? [...a.roses, a.glow] : a.roses
+  return (
+    <>
+      <hemisphereLight args={[0xfff4f0, 0xe8b7bf, 1.05]} />
+      <directionalLight args={[0xffe2c2, 1.6]} position={[-3, 7, 5]} />
+      <primitive object={shadow} />
+      <group ref={garden}>
+        <primitive object={base} />
+        <Buds items={a.buds} />
+        {rest.map((slot, i) => (
+          <Rose
+            key={slot.seed}
+            slot={slot}
+            open={i < props.count}
+            glow={i === a.glowIdx}
+            reduced={props.reduced}
+            onTap={() => props.onTap(i)}
+          />
+        ))}
+      </group>
+      <Rig focus={props.focus} reduced={props.reduced} garden={garden} />
+    </>
+  )
+}
+
+export interface GardenProps {
+  count: number
+  canOpen: boolean
+  focus: number | null
+  reduced: boolean
+  onTap: (i: number) => void
+}
+
+export default function Garden(props: GardenProps) {
+  const [epoch, setEpoch] = useState(0)
+  const [visible, setVisible] = useState(!document.hidden)
+  useEffect(() => {
+    const f = () => setVisible(!document.hidden)
+    document.addEventListener('visibilitychange', f)
+    return () => document.removeEventListener('visibilitychange', f)
+  }, [])
+  return (
+    <Canvas
+      key={epoch}
+      className="gl"
+      flat
+      dpr={[1, 1.5]}
+      frameloop={visible ? 'always' : 'never'}
+      camera={{ fov: 50, near: 0.5, far: 80, position: [0, 12, 10] }}
+      gl={{ antialias: true, alpha: true, powerPreference: 'low-power' }}
+      onCreated={({ gl }) => {
+        const el = gl.domElement
+        el.addEventListener('webglcontextlost', (e) => e.preventDefault())
+        el.addEventListener('webglcontextrestored', () => setEpoch((n) => n + 1))
+      }}
+    >
+      <Scene {...props} />
+    </Canvas>
+  )
+}
