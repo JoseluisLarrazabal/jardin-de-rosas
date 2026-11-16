@@ -1,5 +1,5 @@
 import { Redis } from '@upstash/redis'
-import type { State } from './_advance'
+import type { State } from './_advance.js'
 
 // Misma regla que advance() en _advance.ts: mantener ambas sincronizadas.
 const ADVANCE = `

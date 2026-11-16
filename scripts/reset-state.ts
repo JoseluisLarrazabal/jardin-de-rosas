@@ -1,4 +1,4 @@
-import { getRedis, stateKey } from '../api/_store'
+import { getRedis, stateKey } from '../api/_store.js'
 
 const key = stateKey()
 console.log(`Se borrará la clave: ${key}`)

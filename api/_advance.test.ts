@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { advance, resolveToday, todayInLaPaz, view, type State } from './_advance'
+import { advance, resolveToday, todayInLaPaz, view, type State } from './_advance.js'
 
 const fresh: State = { opened: 0, lastDay: null }
 const poems = ['a', 'b', 'c']

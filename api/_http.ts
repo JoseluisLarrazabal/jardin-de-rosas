@@ -1,4 +1,4 @@
-import { ConfigError } from './_store'
+import { ConfigError } from './_store.js'
 
 const headers = { 'Cache-Control': 'no-store', 'Content-Type': 'application/json' }
 

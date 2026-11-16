@@ -1,7 +1,7 @@
-import { resolveToday, view } from './_advance'
-import { notAllowed, respond } from './_http'
-import { poems } from './_poems'
-import { readState } from './_store'
+import { resolveToday, view } from './_advance.js'
+import { notAllowed, respond } from './_http.js'
+import { poems } from './_poems.js'
+import { readState } from './_store.js'
 
 export default {
   fetch(request: Request) {
