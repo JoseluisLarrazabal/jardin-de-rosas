@@ -7,7 +7,16 @@ Documento vivo. Una sesión nueva arranca desde aquí.
 PWA para un iPhone: un jardín de rosas en miniatura donde cada día florece una rosa que guarda
 un poema, durante 15 días. Regalo personal del CTO. Repo privado.
 
-## Plan activo
+## Plan activo: jardín v2 (2026-12-17)
+
+- **Plan:** [`docs/plan-jardin-v2.md`](plan-jardin-v2.md): canteros para más de 28 rosas, pulido
+  visual, libro de poemas, cosas vivas, música, zoom y giro. Decisiones del CTO en el plan.
+- **Hito activo:** H0 (sincronizar `src/poems.ts` con los 28 poemas publicados).
+- **Ojo:** el sitio publicado tiene 28 poemas y este repo solo 15. No recompilar sin H0.
+- Estado real: progreso en Upstash (no en `localStorage`), 28 poemas publicados, ella abrió 23
+  al 2026-12-17. Las secciones de abajo son historia y en parte están desactualizadas.
+
+## Plan anterior (cerrado: jardín publicado el 2026-11-16)
 
 - **Plan:** [`docs/plan-jardin.md`](plan-jardin.md), aprobado el 2026-11-13. **Cambio de
   arquitectura el 2026-11-16** (ver "Decisión: sin servidor"); la sección Arquitectura del
