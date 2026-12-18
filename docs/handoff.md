@@ -11,8 +11,19 @@ un poema, durante 15 días. Regalo personal del CTO. Repo privado.
 
 - **Plan:** [`docs/plan-jardin-v2.md`](plan-jardin-v2.md): canteros para más de 28 rosas, pulido
   visual, libro de poemas, cosas vivas, música, zoom y giro. Decisiones del CTO en el plan.
-- **Hito activo:** H0 (sincronizar `src/poems.ts` con los 28 poemas publicados).
-- **Ojo:** el sitio publicado tiene 28 poemas y este repo solo 15. No recompilar sin H0.
+- **H0 hecho** (PR #13, mergeado 2026-12-17): 28 poemas sincronizados, `scripts/publish.sh`
+  (sin ejecutar aún), CI (tsc, tests, build).
+- **Hito activo: H1 canteros**, PR #14 abierto en `feat/h1-canteros` (no mergeado).
+  - Verificado: tsc, 56 tests, build; cantero 0 idéntico a `main`; `/code-review` sin hallazgos.
+  - `/ponytail-review` del chairman: **arreglar antes de mergear (lo implementa Sonnet)**: dibujar solo
+    el cantero actual y sus vecinos (hoy se dibujan todos los visibles cada frame; ~750
+    mallas por cantero). Menor: borrar el helper `reducedSnap` y asignar en línea.
+  - Pasa a H2: las piedras entre canteros chocan con la valla cerrada y flotan sin suelo.
+  - Falta: gate de UI (`web-design-guidelines` + `impeccable audit`) y la confirmación del CTO
+    sobre las capturas `docs/capturas/h1-*.png`.
+- **Siguiente paso concreto:** brief a Sonnet con el fix de los canteros vecinos → revisar →
+  push a #14 → gate de UI → merge con CI verde → H2.
+- Nada publicado todavía: el sitio en vivo sigue con el build anterior (28 poemas).
 - Estado real: progreso en Upstash (no en `localStorage`), 28 poemas publicados, ella abrió 23
   al 2026-12-17. Las secciones de abajo son historia y en parte están desactualizadas.
 
