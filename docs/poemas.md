@@ -190,7 +190,76 @@ sin ruido, sin prisa,
 con la constancia de las cosas pequeñas
 que al final lo sostienen todo.
 
-## 15. Quedarme
+## 15. Mañanas
+
+Hay mañanas en que despierto
+y lo primero que pienso es tu nombre,
+sin buscarlo, como se piensa en la luz.
+
+El café se enfría en la taza
+porque me quedo un rato más
+con la idea de ti.
+
+Nadie me enseñó a empezar el día así.
+Lo aprendí solo,
+de tanto quererte en silencio.
+
+## 16. Lluvia
+
+Cuando llueve, la casa se vuelve pequeña
+y el mundo se queda afuera, esperando.
+
+Me gusta oír el agua en la ventana
+y pensar que en algún lugar
+tú también la escuchas.
+
+La lluvia no pide nada.
+Cae, moja la tierra,
+y de pronto todo lo que dormía
+empieza a crecer.
+
+## 17. El regreso
+
+Todos los caminos de vuelta
+se parecen un poco al tuyo.
+
+Voy despacio, sin prisa por llegar,
+y aun así el corazón se adelanta
+y toca la puerta antes que yo.
+
+Tal vez eso sea tener un hogar:
+un lugar que no está en el mapa
+sino en una persona.
+
+## 18. Tu silencio
+
+Hay silencios que incomodan.
+El tuyo no.
+
+El tuyo es una manta,
+una tarde sin reloj,
+dos personas que no necesitan decirse nada
+porque ya se lo dijeron todo.
+
+A tu lado aprendí
+que callar juntos
+también es una forma de hablar.
+
+## 19. Regar
+
+Cada mañana vuelvo a este jardín
+con las manos vacías y el agua tibia.
+
+No sé cuánto va a tardar cada rosa.
+No me importa.
+Sé que algo crece
+aunque el tallo no lo diga.
+
+Quererte es esto:
+volver, regar,
+y confiar en la flor.
+
+## 20. Quedarme
 
 Si me preguntan qué quiero,
 no sé decirlo con muchas palabras.
@@ -207,3 +276,134 @@ No mientras sea fácil.
 Eres la paz que busqué sin saberlo.
 Y si tú quieres,
 yo me quedo.
+
+## 21. Tan hermosos
+
+Qué hermosos son tus ojos.
+Lo digo así, sin adornos,
+porque todo adorno les queda chico.
+
+He visto atardeceres
+que la gente se detiene a aplaudir,
+y ninguno me ha devuelto la mirada.
+
+Los tuyos sí.
+Por eso, cuando todos miran el cielo,
+yo te miro a ti.
+
+## 22. La niña de mis ojos
+
+Dicen que la niña de los ojos
+es esa persona pequeñita
+que aparece en la pupila
+de quien te mira de cerca.
+
+Acércate y búscate en los míos.
+Ahí estás, diminuta y entera,
+justo en el centro,
+por donde me entra la luz.
+
+Por eso te cuido como se cuidan los ojos:
+sin pensarlo,
+antes que a nada.
+
+Eres la niña de mis ojos.
+Todo lo que veo
+pasa primero por ti.
+
+## 23. Mar adentro
+
+Mi corazón nunca aprendió a nadar.
+Te vio y entró al agua
+con la ropa puesta.
+
+Primero fue la orilla,
+después ya no hubo fondo,
+y en cada ola
+venía tu nombre.
+
+Que nadie le tire una cuerda.
+Se ahoga de amor por ti
+y nunca había respirado
+tan hondo.
+
+## 24. Tu risa
+
+Tu risa llega antes que tú.
+La oigo desde el otro cuarto
+y ya sé que el día se arregló.
+
+Es una risa que no pide permiso,
+que se te escapa por los ojos
+y se queda un rato en todo lo que toca.
+
+Si pudiera guardar un solo sonido
+para los días grises,
+guardaría ese.
+
+## 25. Abrazo
+
+Hay abrazos que saludan
+y abrazos que se despiden.
+El tuyo es otra cosa.
+
+Es un lugar.
+Entro y el ruido se apaga,
+el cansancio deja la mochila en el suelo
+y el corazón, por fin, baja la voz.
+
+No sé cuánto dura.
+Sé que siempre
+me sabe a poco.
+
+## 26. Luna
+
+Esta noche la luna está enorme.
+Quise mandártela en un mensaje,
+pero las fotos nunca la entienden.
+
+Así que la miro por los dos.
+Le hablo de ti,
+de lo bonita que te ves
+cuando no sabes que te miro,
+y ella, que ha visto a tantos enamorados,
+se queda quieta y escucha.
+
+Mañana, cuando la veas,
+salúdala.
+Ya sabe quién eres.
+
+## 27. Diciembre
+
+Diciembre huele a cosas que vuelven:
+luces en las ventanas,
+canciones viejas,
+abrazos que esperaron todo el año.
+
+Yo no necesito esperar tanto.
+Tú eres mi fiesta de cada día,
+la luz que no se guarda en una caja
+cuando terminan las fiestas.
+
+Si me preguntan qué quiero este año,
+la respuesta cabe en una palabra
+y tiene tu nombre.
+
+## 28. El jardín
+
+Veintiocho rosas.
+Las conté una por una
+mientras las veía abrirse.
+
+Hay una piedra, una costura,
+un baile torcido, una perrita de fiesta,
+una lluvia, un mar,
+y tus ojos, tres veces.
+Todo lo que sé de ti
+lo fui sembrando aquí.
+
+El jardín está lleno.
+Pero el amor no se cuenta en rosas:
+mañana vuelvo a regar,
+y pasado,
+y todos los días que tú quieras.
