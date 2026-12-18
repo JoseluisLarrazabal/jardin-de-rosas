@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { assign, LAYOUT, SLOT_COUNT, slotOf, tagInfo, installHint } from './logic'
+import { assign, bedLayout, bedOf, bedOrigin, bedsVisible, startBed, LAYOUT, MAX_BUDS, SLOT_COUNT, slotOf, tagInfo, installHint } from './logic'
 
 describe('puestos', () => {
   it('hay al menos 24, repartidos sin pisarse', () => {
@@ -33,13 +33,115 @@ describe('puestos', () => {
   })
 })
 
-describe('slotOf', () => {
-  it('nunca sale de rango y es estable pasados los puestos', () => {
-    for (let i = -3; i < SLOT_COUNT * 3; i++) {
-      expect(LAYOUT.slots[slotOf(i)]).toBeDefined()
+// [x, z, stem, seed] del cantero 0 al 2026-12-17: las rosas ya abiertas no pueden moverse nunca.
+const PIN = [
+  [-0.025992969470098614, -0.07212028610520065, 0.5480660175555385, 100],
+  [-0.41953140310943127, -3.1337938539218153, 0.6282823449233547, 101],
+  [1.0439462623558937, 2.733904585894197, 0.6000722576747648, 102],
+  [1.7811027482617645, -1.9449315670877694, 0.5266459163394757, 103],
+  [-1.8027485066559166, 1.8893349700141697, 0.5150254652835429, 104],
+  [-2.0536679110955447, -1.3604553557932375, 0.5608889305032789, 105],
+  [2.233281162427738, 0.6920520132873207, 0.5534235766739585, 106],
+  [-2.251240204973146, 0.2567770721390843, 0.5052209805464372, 107],
+  [-0.009767010994255542, -1.6411513857543467, 0.547123565513175, 108],
+  [-0.5472543524578214, 2.988384212460369, 0.512295657186769, 109],
+  [1.58527105897665, -0.6380948540288954, 0.6344233496347442, 110],
+  [0.794259194098413, 1.06163910087198, 0.6354112434317358, 111],
+  [-0.7371134895365685, 1.169266760861501, 0.6028169668046758, 112],
+  [-0.8833565026056021, -0.839243197068572, 0.61040630787611, 113],
+  [0.9128081995993852, -2.8539926751051095, 0.5888910125824622, 114],
+  [-1.2332118743564933, -2.0032952031586317, 0.546449867321644, 115],
+  [1.910051828669384, 1.7524150049779563, 0.5716443936340511, 116],
+  [-1.3167430938687175, 0.10698638837784528, 0.5604299681144767, 117],
+  [-0.7561086277943104, 2.1808346080128103, 0.586963715730235, 118],
+  [1.3490969628095626, 0.34395342702046033, 0.6257603377569467, 119],
+  [0.5910386417526752, -0.895432537421584, 0.5205014712410048, 120],
+  [0.06225337050855159, -2.500743993325159, 0.530779407848604, 121],
+  [2.38696680245921, -0.6017142069060355, 0.5649478327133692, 122],
+  [1.1514383289031684, 1.913699224637821, 0.6367387290927582, 123],
+  [0.11995408628135919, 0.7367031765636056, 0.584683803038206, 124],
+  [-1.8305455718189476, -0.48946821829304094, 0.5828193684341386, 125],
+  [-1.9890175375621766, 1.0842338202055544, 0.5496087972191163, 126],
+  [0.7418435696046799, -1.7916337290313094, 0.624018335796427, 127],
+]
+describe('cantero 0 congelado', () => {
+  it('los 28 puestos y la decoración siguen idénticos', () => {
+    expect(LAYOUT.slots.length).toBe(28)
+    expect(LAYOUT.decor.length).toBe(30)
+    PIN.forEach(([x, z, stem, seed], i) => {
+      expect(LAYOUT.slots[i].x).toBeCloseTo(x, 9)
+      expect(LAYOUT.slots[i].z).toBeCloseTo(z, 9)
+      expect(LAYOUT.slots[i].stem).toBeCloseTo(stem, 9)
+      expect(LAYOUT.slots[i].seed).toBe(seed)
+    })
+    expect(bedLayout(0)).toBe(LAYOUT)
+  })
+})
+
+describe('cantero y puesto de cada poema', () => {
+  it('poema i vive en el cantero floor(i/28), puesto i%28', () => {
+    expect(slotOf(5)).toEqual({ bed: 0, slot: 5 })
+    expect(slotOf(27)).toEqual({ bed: 0, slot: 27 })
+    expect(slotOf(28)).toEqual({ bed: 1, slot: 0 })
+    expect(slotOf(57)).toEqual({ bed: 2, slot: 1 })
+    expect(bedOf(28 * 3)).toBe(3)
+  })
+  it('los demás canteros tienen su propio diseño, estable y sin pisarse', () => {
+    for (const k of [1, 2, 7]) {
+      const b = bedLayout(k)
+      expect(b).toBe(bedLayout(k))
+      expect(b.slots.length).toBe(SLOT_COUNT)
+      expect(b.slots[0]).not.toEqual(LAYOUT.slots[0])
+      expect(b.slots[0].seed).toBe(100 + 1000 * k)
+      for (const a of b.slots) for (const c of b.slots) if (a !== c) expect(Math.hypot(a.x - c.x, a.z - c.z)).toBeGreaterThan(0.5)
+      expect(assign(0, false, k).buds.length).toBeLessThanOrEqual(MAX_BUDS)
     }
-    expect(slotOf(5)).toBe(5)
-    expect(slotOf(SLOT_COUNT + 5)).toBe(5)
+  })
+  it('los canteros no se solapan en el mundo', () => {
+    for (let k = 1; k < 6; k++) expect(bedOrigin(k).x - bedOrigin(k - 1).x).toBeGreaterThan(8)
+  })
+})
+
+describe('canteros visibles', () => {
+  it('el 0 siempre; el k solo con 28k abiertas y poema 28k+1', () => {
+    expect(bedsVisible(0, 0)).toBe(1)
+    expect(bedsVisible(23, 28)).toBe(1)
+    expect(bedsVisible(28, 28)).toBe(1) // no hay poema 29: no promete rosas
+    expect(bedsVisible(27, 29)).toBe(1) // aún no abrió las 28
+    expect(bedsVisible(28, 29)).toBe(2)
+    expect(bedsVisible(28, 100)).toBe(2) // no revela cuántos hay
+    expect(bedsVisible(40, 60)).toBe(2)
+    expect(bedsVisible(56, 57)).toBe(3)
+    expect(bedsVisible(57, 57)).toBe(3)
+  })
+  it('arranca en el cantero de la rosa de hoy, o de la última abierta', () => {
+    expect(startBed(28, true)).toBe(1)
+    expect(startBed(27, true)).toBe(0)
+    expect(startBed(40, false)).toBe(1)
+    expect(startBed(28, false)).toBe(0)
+    expect(startBed(0, false)).toBe(0)
+  })
+})
+
+describe('reparto por cantero', () => {
+  it('el capullo que brilla está en el cantero de la próxima rosa', () => {
+    expect(assign(28, true, 0).glow).toBeNull()
+    expect(assign(28, true, 0).roses.length).toBe(28)
+    const b1 = assign(28, true, 1)
+    expect(b1.glow).toBe(bedLayout(1).slots[0])
+    expect(b1.roses.length).toBe(0)
+    expect(b1.buds.length).toBe(bedLayout(1).decor.length + 27)
+    expect(assign(30, true, 1).roses).toEqual(bedLayout(1).slots.slice(0, 2))
+    expect(assign(30, true, 1).glowIdx).toBe(2)
+    expect(assign(30, false, 1).glow).toBeNull()
+  })
+  it('prefijo estable también en el cantero 1', () => {
+    for (let n = 28; n < 40; n++) {
+      const a = assign(n, true, 1)
+      const b = assign(n + 1, false, 1)
+      expect(b.roses.slice(0, n - 28)).toEqual(a.roses)
+      expect(b.roses[n - 28]).toBe(a.glow)
+    }
   })
 })
 
