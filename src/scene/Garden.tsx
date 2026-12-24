@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
-import { assign, bedLayout, bedOrigin, MAX_BUDS, mulberry, pathX, RX, RZ, SLOT_COUNT, slotOf, type Bud, type Slot } from '../logic'
+import { assign, bedAt, bedLayout, bedOrigin, bedsDrawn, MAX_BUDS, mulberry, pathX, RX, RZ, SLOT_COUNT, slotOf, type Bud, type Slot } from '../logic'
 
 const DEG = Math.PI / 180
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v))
@@ -329,8 +329,16 @@ function buildShadow() {
 
 /* ---------- cámara: arrastre gira un poco; enfocar acerca la cámara con la rosa en la mitad alta ---------- */
 const LOOK0 = new THREE.Vector3(0, 0.2, 0.2)
-const reducedSnap = (q: { cx: number; cz: number }, o: { x: number; z: number }) => ((q.cx = o.x), (q.cz = o.z))
-function Rig({ focus, bed, reduced, garden, onFocused }: { focus: number | null; bed: number | null; reduced: boolean; garden: React.RefObject<THREE.Group | null>; onFocused: () => void }) {
+interface RigProps {
+  focus: number | null
+  bed: number | null
+  reduced: boolean
+  garden: React.RefObject<THREE.Group | null>
+  onFocused: () => void
+  /** cantero más cercano a la cámara, en cada fotograma */
+  onCamBed: (bed: number) => void
+}
+function Rig({ focus, bed, reduced, garden, onFocused, onCamBed }: RigProps) {
   const gl = useThree((s) => s.gl)
   const s = useRef({ yaw: 0, yawS: 0, f: 0, last: 0, told: false, cx: 0, cz: 0, ready: false })
   const tmp = useMemo(() => ({ look: new THREE.Vector3(), head: new THREE.Vector3(), pos: new THREE.Vector3() }), [])
@@ -371,14 +379,12 @@ function Rig({ focus, bed, reduced, garden, onFocused }: { focus: number | null;
     q.yawS = reduced || lock ? q.yawS : q.yawS + (q.yaw - q.yawS) * (1 - Math.exp(-dt * 12))
     // viaja al cantero actual (el primero que llega se coloca de golpe) y el giro es alrededor de su centro
     const o = bedOrigin(bed ?? 0)
-    if (bed !== null && !q.ready) {
+    const k = reduced || !q.ready ? 1 : 1 - Math.exp(-dt * 4)
+    q.cx += (o.x - q.cx) * k
+    q.cz += (o.z - q.cz) * k
+    if (bed !== null) {
       q.ready = true
-      reducedSnap(q, o)
-    } else if (reduced) reducedSnap(q, o)
-    else {
-      const k = 1 - Math.exp(-dt * 4)
-      q.cx += (o.x - q.cx) * k
-      q.cz += (o.z - q.cz) * k
+      onCamBed(bedAt(q.cx))
     }
     if (garden.current) {
       garden.current.rotation.y = q.yawS
@@ -440,6 +446,17 @@ function Stones({ bed }: { bed: number }) {
   return <primitive object={mesh} />
 }
 
+/** Libera de la GPU lo que se creó a mano (React Three Fiber no lo hace con <primitive>). */
+function disposeTree(root: THREE.Object3D) {
+  root.traverse((n) => {
+    if (n instanceof THREE.InstancedMesh) n.dispose()
+    if (!(n instanceof THREE.Mesh)) return
+    n.geometry.dispose()
+    n.material.map?.dispose()
+    n.material.dispose()
+  })
+}
+
 interface BedProps {
   bed: number
   count: number
@@ -451,6 +468,13 @@ interface BedProps {
 function BedView({ bed, count, canOpen, reduced, onTap, onBloomed }: BedProps) {
   const base = useMemo(buildBase, [])
   const shadow = useMemo(buildShadow, [])
+  useEffect(
+    () => () => {
+      disposeTree(base)
+      disposeTree(shadow)
+    },
+    [base, shadow],
+  )
   const a = useMemo(() => assign(count, canOpen, bed), [count, canOpen, bed])
   const rest = a.glow ? [...a.roses, a.glow] : a.roses
   const o = bedOrigin(bed)
@@ -476,19 +500,21 @@ function BedView({ bed, count, canOpen, reduced, onTap, onBloomed }: BedProps) {
 
 function Scene(props: GardenProps) {
   const garden = useRef<THREE.Group>(null)
+  const [camBed, setCamBed] = useState<number | null>(null)
+  const bed = props.bed ?? 0
   return (
     <>
       <hemisphereLight args={[0xfff4f0, 0xe8b7bf, 1.05]} />
       <directionalLight args={[0xffe2c2, 1.6]} position={[-3, 7, 5]} />
       <group ref={garden}>
-        {Array.from({ length: props.beds }, (_, k) => (
+        {bedsDrawn(props.beds, bed, camBed ?? bed, props.count).map((k) => (
           <BedView key={k} bed={k} count={props.count} canOpen={props.canOpen} reduced={props.reduced} onTap={props.onTap} onBloomed={props.onBloomed} />
         ))}
         {Array.from({ length: props.beds - 1 }, (_, k) => (
           <Stones key={k} bed={k + 1} />
         ))}
       </group>
-      <Rig focus={props.focus} bed={props.bed} reduced={props.reduced} garden={garden} onFocused={props.onFocused} />
+      <Rig focus={props.focus} bed={props.bed} reduced={props.reduced} garden={garden} onFocused={props.onFocused} onCamBed={setCamBed} />
     </>
   )
 }

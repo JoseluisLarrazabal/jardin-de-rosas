@@ -174,15 +174,17 @@ export default function App() {
         )}
       </div>
 
-      {beds > 1 && !reading && bed !== null && (
+      {/* con una rosa enfocada no se navega: su cantero podría dejar de dibujarse */}
+      {webgl && beds > 1 && focus === null && bed !== null && (
         <nav className="beds" aria-label="Canteros">
-          <button type="button" className="bed-arrow" aria-label="Cantero anterior" disabled={bed <= 0} onClick={() => setBed(bed - 1)}>
+          {/* aria-disabled y no disabled: al llegar al borde, el foco no se pierde */}
+          <button type="button" className="bed-arrow" aria-label="Cantero anterior" aria-disabled={bed <= 0} onClick={() => setBed(Math.max(0, bed - 1))}>
             ‹
           </button>
           {Array.from({ length: beds }, (_, k) => (
             <button key={k} type="button" className="bed-dot" aria-label={`Cantero ${k + 1}`} aria-current={k === bed ? 'true' : undefined} onClick={() => setBed(k)} />
           ))}
-          <button type="button" className="bed-arrow" aria-label="Cantero siguiente" disabled={bed >= beds - 1} onClick={() => setBed(bed + 1)}>
+          <button type="button" className="bed-arrow" aria-label="Cantero siguiente" aria-disabled={bed >= beds - 1} onClick={() => setBed(Math.min(beds - 1, bed + 1))}>
             ›
           </button>
         </nav>

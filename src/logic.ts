@@ -122,7 +122,10 @@ export function bedLayout(bed: number) {
 }
 
 /** Centro del cantero en el mundo: una cadena suave hacia +x. */
-export const bedOrigin = (bed: number) => ({ x: 9.6 * bed, z: 1.2 * Math.sin(bed * 1.3) })
+const BED_GAP = 9.6
+export const bedOrigin = (bed: number) => ({ x: BED_GAP * bed, z: 1.2 * Math.sin(bed * 1.3) })
+/** Cantero más cercano a la coordenada `x` del mundo. */
+export const bedAt = (x: number) => Math.round(x / BED_GAP)
 
 /** Cantero del poema `i` (0-based). */
 export const bedOf = (i: number) => Math.floor(i / SLOT_COUNT)
@@ -132,6 +135,12 @@ export const bedOf = (i: number) => Math.floor(i / SLOT_COUNT)
 export function bedsVisible(opened: number, total: number) {
   return 1 + Math.max(0, Math.min(bedOf(opened), bedOf(total - 1)))
 }
+
+/** Canteros que se dibujan: los vecinos del destino y los de la cámara (mientras viaja), y el de la próxima rosa,
+ * que debe estar montado antes de abrirse para que se vea florecer.
+ * shortcut: solo vecinos inmediatos; en ventanas 21:9 y con el jardín girado asomaría el siguiente. Ampliar a 2 si importa el escritorio. */
+export const bedsDrawn = (beds: number, bed: number, cam: number, opened: number) =>
+  Array.from({ length: beds }, (_, k) => k).filter((k) => Math.abs(k - bed) <= 1 || Math.abs(k - cam) <= 1 || k === bedOf(opened))
 
 /** Cantero donde arranca la cámara: el de la rosa de hoy; si no hay, el de la última abierta. */
 export const startBed = (opened: number, canOpen: boolean) => bedOf(canOpen ? opened : Math.max(0, opened - 1))

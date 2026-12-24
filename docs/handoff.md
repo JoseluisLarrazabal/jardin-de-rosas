@@ -14,15 +14,25 @@ un poema, durante 15 días. Regalo personal del CTO. Repo privado.
 - **H0 hecho** (PR #13, mergeado 2026-12-17): 28 poemas sincronizados, `scripts/publish.sh`
   (sin ejecutar aún), CI (tsc, tests, build).
 - **Hito activo: H1 canteros**, PR #14 abierto en `feat/h1-canteros` (no mergeado).
-  - Verificado: tsc, 56 tests, build; cantero 0 idéntico a `main`; `/code-review` sin hallazgos.
-  - `/ponytail-review` del chairman: **arreglar antes de mergear (lo implementa Sonnet)**: dibujar solo
-    el cantero actual y sus vecinos (hoy se dibujan todos los visibles cada frame; ~750
-    mallas por cantero). Menor: borrar el helper `reducedSnap` y asignar en línea.
+  - Fix del 2026-12-24 (lo hizo el chairman, cambio chico): solo se montan el cantero actual, sus
+    vecinos, los que cruza la cámara y el de la próxima rosa (`bedsDrawn` en `logic.ts`). Al
+    desmontar se libera la memoria de la GPU. Medido en Chromium de escritorio con 6 canteros:
+    JS por fotograma de 5,2 a 2,6 ms (mediana).
+  - Gate de UI pasado (`web-design-guidelines`, `impeccable audit`, detector sin hallazgos).
+    Aplicado: los puntitos ya no pisan la etiqueta de dos líneas, contraste del anillo, el foco
+    no se pierde en la última flecha, sin zoom por doble toque.
+  - `/code-review medium` aplicado: la navegación se oculta con una rosa enfocada y sin WebGL; en
+    apaisado va a la derecha de la etiqueta.
+  - Registrado, sin arreglar: en ventanas 21:9 con el jardín girado y 3 o más canteros, el segundo
+    vecino no se dibuja (`shortcut:` en `logic.ts`); con 7 o más canteros los puntitos no caben a
+    390 px (169 poemas).
+  - Pendiente del plan: deslizar para cambiar de cantero no está hecho (hoy arrastrar gira el
+    jardín); hay flechas y puntitos. Se decide en H3, junto con zoom y giro.
   - Pasa a H2: las piedras entre canteros chocan con la valla cerrada y flotan sin suelo.
-  - Falta: gate de UI (`web-design-guidelines` + `impeccable audit`) y la confirmación del CTO
-    sobre las capturas `docs/capturas/h1-*.png`.
-- **Siguiente paso concreto:** brief a Sonnet con el fix de los canteros vecinos → revisar →
-  push a #14 → gate de UI → merge con CI verde → H2.
+  - Verificado: tsc, build, 60 tests, Playwright (salto largo, abrir la de hoy desde otro cantero,
+    movimiento reducido, sin WebGL, claro y oscuro). **No verificado:** iPhone real.
+  - Falta: la confirmación del CTO sobre las capturas `docs/capturas/h1-*.png`.
+- **Siguiente paso concreto:** visto bueno del CTO → merge de #14 con CI verde → H2.
 - Nada publicado todavía: el sitio en vivo sigue con el build anterior (28 poemas).
 - Estado real: progreso en Upstash (no en `localStorage`), 28 poemas publicados, ella abrió 23
   al 2026-12-17. Las secciones de abajo son historia y en parte están desactualizadas.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { assign, bedLayout, bedOf, bedOrigin, bedsVisible, startBed, LAYOUT, MAX_BUDS, SLOT_COUNT, slotOf, tagInfo, installHint } from './logic'
+import { assign, bedAt, bedLayout, bedOf, bedOrigin, bedsDrawn, bedsVisible, startBed, LAYOUT, MAX_BUDS, SLOT_COUNT, slotOf, tagInfo, installHint } from './logic'
 
 describe('puestos', () => {
   it('hay al menos 24, repartidos sin pisarse', () => {
@@ -120,6 +120,22 @@ describe('canteros visibles', () => {
     expect(startBed(40, false)).toBe(1)
     expect(startBed(28, false)).toBe(0)
     expect(startBed(0, false)).toBe(0)
+  })
+})
+
+describe('canteros que se dibujan', () => {
+  it('solo el actual y sus vecinos', () => {
+    expect(bedsDrawn(6, 5, 5, 150)).toEqual([4, 5])
+    expect(bedsDrawn(1, 0, 0, 3)).toEqual([0])
+  })
+  it('en un salto largo siguen el origen y el destino', () => {
+    expect(bedsDrawn(8, 7, 1, 200)).toEqual([0, 1, 2, 6, 7])
+  })
+  it('el de la próxima rosa siempre está, aunque mire otro cantero', () => {
+    expect(bedsDrawn(6, 0, 0, 5 * SLOT_COUNT + 3)).toEqual([0, 1, 5])
+  })
+  it('bedAt es la inversa de bedOrigin', () => {
+    for (let k = 0; k < 6; k++) expect(bedAt(bedOrigin(k).x)).toBe(k)
   })
 })
 
