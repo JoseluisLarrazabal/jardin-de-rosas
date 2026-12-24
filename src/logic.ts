@@ -163,3 +163,72 @@ export function assign(n: number, canOpen: boolean, bed = 0) {
 
 /** Dónde vive la rosa del poema `i`: cantero + puesto. */
 export const slotOf = (i: number) => ({ bed: bedOf(i), slot: ((i % SLOT_COUNT) + SLOT_COUNT) % SLOT_COUNT })
+
+/* ---- pasto y valla ---- */
+export const FENCE_X = RX - 0.3
+export const FENCE_Z = RZ - 0.3
+
+/** Matas de pasto del cantero `bed`: dentro de la valla y fuera del sendero de piedras.
+ * Generador propio: no toca el de los puestos. */
+export function grassSpots(bed: number, n: number) {
+  const rng = mulberry(5003 + 131 * bed)
+  const out: { x: number; z: number; a: number; s: number; c: number }[] = []
+  while (out.length < n) {
+    const x = (rng() * 2 - 1) * FENCE_X
+    const z = (rng() * 2 - 1) * FENCE_Z
+    if ((x / (FENCE_X - 0.1)) ** 2 + (z / (FENCE_Z - 0.1)) ** 2 > 1) continue
+    if (z > 1.2 && Math.abs(x - pathX(z)) < 0.36) continue
+    out.push({ x, z, a: rng() * 6.28, s: 0.7 + rng() * 0.6, c: rng() })
+  }
+  return out
+}
+
+const TAU = Math.PI * 2
+const turn = (t: number) => ((t % TAU) + TAU) % TAU
+
+/** Aberturas de la valla (ángulo de la elipse y medio ancho): el frente siempre, y una hacia cada cantero unido. */
+export function fenceGaps(bed: number, beds: number) {
+  const o = bedOrigin(bed)
+  const gaps = [{ t: Math.PI / 2, half: 0.2 }]
+  for (const k of [bed - 1, bed + 1]) {
+    if (k < 0 || k >= beds) continue
+    const p = bedOrigin(k)
+    gaps.push({ t: turn(Math.atan2((p.z - o.z) / FENCE_Z, (p.x - o.x) / FENCE_X)), half: 0.15 })
+  }
+  return gaps.sort((a, b) => a.t - b.t)
+}
+
+export const inGap = (t: number, gaps: { t: number; half: number }[]) =>
+  gaps.some((g) => Math.abs(turn(t - g.t + Math.PI) - Math.PI) <= g.half)
+
+/** Tramos de baranda entre aberturas: [ángulo inicial, largo]. */
+export const fenceArcs = (gaps: { t: number; half: number }[]) =>
+  gaps.map((g, i) => {
+    const next = gaps[(i + 1) % gaps.length]
+    const from = g.t + g.half + 0.03
+    return [from, turn(next.t - next.half - 0.03 - from)] as const
+  })
+
+/* ---- mariposas ---- */
+export const FLIERS = [
+  { p: 0.3, w: 0.23, y: 2.6, rx: 2.5, rz: 2.0, z: -1.4, s: 1 },
+  { p: 2.7, w: 0.19, y: 1.7, rx: 2.9, rz: 2.6, z: 0.2, s: 0.85 },
+  { p: 4.6, w: 0.16, y: 3.5, rx: 2.0, rz: 1.6, z: -2.4, s: 0.9 },
+]
+
+/** Posición respecto del centro del cantero; en pantalla apaisada vuelan más bajo y menos al fondo. */
+export function flierPath(f: (typeof FLIERS)[number], t: number, aspect: number) {
+  const a = t * f.w + f.p
+  const low = Math.min(1, 1 / aspect + 0.2)
+  return {
+    x: Math.sin(a) * f.rx + Math.sin(a * 2.7) * 0.4,
+    y: (f.y + Math.sin(a * 3.1) * 0.35 + Math.sin(t * 2.3 + f.p) * 0.08) * low,
+    z: (f.z + Math.cos(a * 1.3) * f.rz) * low,
+  }
+}
+
+/** Altura máxima en el espacio de la cámara para no cruzar la franja del título (px desde arriba). */
+export function underTitle(y: number, z: number, tanHalfFov: number, width: number, height: number) {
+  const band = width > height ? 60 : 110 // en vertical, el título baja con el área segura del iPhone
+  return Math.min(y, (1 - (2 * band) / height) * tanHalfFov * -z - 0.45) // 0.45: media envergadura
+}

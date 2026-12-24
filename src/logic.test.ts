@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { assign, bedAt, bedLayout, bedOf, bedOrigin, bedsDrawn, bedsVisible, startBed, LAYOUT, MAX_BUDS, SLOT_COUNT, slotOf, tagInfo, installHint } from './logic'
+import { assign, bedAt, bedLayout, bedOf, bedOrigin, bedsDrawn, bedsVisible, fenceArcs, fenceGaps, flierPath, FLIERS, grassSpots, underTitle, inGap, pathX, startBed, FENCE_X, FENCE_Z, LAYOUT, MAX_BUDS, RX, RZ, SLOT_COUNT, slotOf, tagInfo, installHint } from './logic'
 
 describe('puestos', () => {
   it('hay al menos 24, repartidos sin pisarse', () => {
@@ -213,5 +213,70 @@ describe('ayuda de instalación', () => {
   it('Android y escritorio: no', () => {
     expect(installHint({ userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/125.0 Mobile Safari/537.36', standalone: false, maxTouchPoints: 5 })).toBe(null)
     expect(installHint({ userAgent: 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/125.0 Safari/537.36', standalone: false, maxTouchPoints: 0 })).toBe(null)
+  })
+})
+
+describe('pasto', () => {
+  it('queda dentro de la valla, fuera del sendero, y es estable', () => {
+    for (const bed of [0, 3]) {
+      const g = grassSpots(bed, 500)
+      expect(g.length).toBe(500)
+      expect(g).toEqual(grassSpots(bed, 500))
+      for (const { x, z } of g) {
+        expect((x / FENCE_X) ** 2 + (z / FENCE_Z) ** 2).toBeLessThan(1)
+        if (z > 1.2) expect(Math.abs(x - pathX(z))).toBeGreaterThanOrEqual(0.36)
+      }
+    }
+  })
+})
+
+describe('aberturas de la valla', () => {
+  const front = Math.PI / 2
+  it('con un solo cantero, solo el frente, como antes', () => {
+    const gaps = fenceGaps(0, 1)
+    expect(gaps).toEqual([{ t: front, half: 0.2 }])
+    const [[from, len]] = fenceArcs(gaps)
+    expect(from).toBeCloseTo(front + 0.23)
+    expect(len).toBeCloseTo(Math.PI * 2 - 0.46)
+  })
+  it('abre hacia el cantero anterior y el siguiente', () => {
+    const toward = (bed: number, k: number) => {
+      const a = bedOrigin(bed)
+      const b = bedOrigin(k)
+      return Math.atan2((b.z - a.z) / FENCE_Z, (b.x - a.x) / FENCE_X)
+    }
+    expect(fenceGaps(0, 2).length).toBe(2)
+    expect(inGap(toward(0, 1), fenceGaps(0, 2))).toBe(true)
+    expect(inGap(toward(0, 1), fenceGaps(0, 1))).toBe(false)
+    const mid = fenceGaps(1, 3)
+    expect(mid.length).toBe(3)
+    for (const k of [0, 2]) expect(inGap(toward(1, k), mid)).toBe(true)
+    expect(fenceArcs(mid).reduce((s, [, len]) => s + len, 0)).toBeLessThan(Math.PI * 2 - 1)
+    for (const [, len] of fenceArcs(mid)) expect(len).toBeGreaterThan(0.5)
+  })
+})
+
+describe('mariposas', () => {
+  it('en toda su trayectoria quedan bajo la franja del título', () => {
+    const tanH = Math.tan((25 * Math.PI) / 180)
+    const el = (52 * Math.PI) / 180
+    // [ancho, alto, borde inferior del título con área segura]
+    for (const [w, h, title] of [[390, 844, 98], [320, 568, 98], [844, 390, 45]]) {
+      const aspect = w / h
+      // misma cámara que Rig sin rosa enfocada
+      const d = Math.max(10, (RX + 0.5) / (tanH * aspect), (RZ + 0.4) / (tanH * 1.5))
+      const [cy, cz] = [0.2 + Math.sin(el) * d, 0.2 + Math.cos(el) * d]
+      let top = Infinity
+      for (const f of FLIERS)
+        for (let t = 0; t < 3000; t += 0.2) {
+          const p = flierPath(f, t, aspect)
+          const [ry, rz] = [p.y - cy, p.z - cz]
+          const depth = ry * -Math.sin(el) + rz * -Math.cos(el)
+          const up = underTitle(ry * Math.cos(el) - rz * Math.sin(el), -depth, tanH, w, h)
+          const wing = (0.4 / (depth * tanH)) * (h / 2)
+          top = Math.min(top, ((1 - up / (depth * tanH)) * h) / 2 - wing)
+        }
+      expect(top).toBeGreaterThan(title)
+    }
   })
 })

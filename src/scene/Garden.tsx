@@ -1,7 +1,9 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
-import { assign, bedAt, bedLayout, bedOrigin, bedsDrawn, MAX_BUDS, mulberry, pathX, RX, RZ, SLOT_COUNT, slotOf, type Bud, type Slot } from '../logic'
+import { assign, bedAt, bedLayout, bedOrigin, bedsDrawn, fenceArcs, fenceGaps, FENCE_X, FENCE_Z, inGap, MAX_BUDS, mulberry, pathX, RX, RZ, SLOT_COUNT, slotOf, type Bud, type Slot } from '../logic'
+import Ambient from './Ambient'
+import { ContactShadows, Grass, softTexture, Wind } from './Ground'
 
 const DEG = Math.PI / 180
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v))
@@ -11,29 +13,44 @@ const L = (color: number, o: THREE.MeshLambertMaterialParameters = {}) => new TH
 const ROSE_SCALE = 0.8
 
 /* ---------- rosa procedural: pétalos opacos, apertura 0..1 ---------- */
+// de dentro hacia fuera; c0: inclinación cerrada, c1: abierta; lip: el borde se vuelve hacia fuera
 const LAYERS = [
-  { n: 3, r: 0.028, h: 0.3, w: 0.2, y: 0, c0: -0.02, c1: 0.3, curl: -0.25 },
-  { n: 4, r: 0.05, h: 0.34, w: 0.26, y: 0, c0: 0.03, c1: 0.55, curl: -0.18 },
-  { n: 5, r: 0.075, h: 0.38, w: 0.31, y: -0.01, c0: 0.07, c1: 0.85, curl: -0.05 },
-  { n: 6, r: 0.1, h: 0.41, w: 0.34, y: -0.02, c0: 0.11, c1: 1.12, curl: 0.05 },
-  { n: 7, r: 0.12, h: 0.42, w: 0.36, y: -0.03, c0: 0.15, c1: 1.38, curl: 0.12 },
+  { n: 3, r: 0.016, h: 0.29, w: 0.2, y: 0.035, c0: -0.1, c1: 0.06, lip: false, color: 0x720923 },
+  { n: 4, r: 0.04, h: 0.31, w: 0.23, y: 0.025, c0: -0.13, c1: 0.24, lip: false, color: 0x8d0f2e },
+  { n: 5, r: 0.066, h: 0.32, w: 0.24, y: 0.012, c0: -0.16, c1: 0.46, lip: false, color: 0xb11b3e },
+  { n: 5, r: 0.094, h: 0.33, w: 0.29, y: 0, c0: -0.19, c1: 0.7, lip: true, color: 0xd13756 },
+  { n: 5, r: 0.122, h: 0.34, w: 0.34, y: -0.014, c0: -0.22, c1: 0.94, lip: true, color: 0xe96079 },
+  { n: 5, r: 0.15, h: 0.34, w: 0.38, y: -0.03, c0: -0.24, c1: 1.18, lip: true, color: 0xf7929f },
 ]
-const LCOL = [0x8e1030, 0xa51434, 0xbc1d3f, 0xd13a58, 0xe46a80]
-const petalGeo = LAYERS.map((Ly) => {
-  const g = new THREE.PlaneGeometry(1, 1, 6, 6)
+const LCOL = LAYERS.map((Ly) => new THREE.Color(Ly.color))
+/** Pétalo de tamaño 1 × 1: un casco redondo que abraza el eje. Las capas quedan una dentro de otra y, en cada capa,
+ * un lado va por fuera y el otro por dentro para montar sobre el vecino sin atravesarlo. */
+const SPAN = 0.8 // medio ángulo del casco
+function petalGeometry(lip: boolean) {
+  const g = new THREE.PlaneGeometry(1, 1, 10, 8)
   const p = g.attributes.position
   const col = new Float32Array(p.count * 3)
   for (let i = 0; i < p.count; i++) {
-    const u = p.getX(i)
+    const u = p.getX(i) * 2 // -1..1
     const v = p.getY(i) + 0.5
-    const wp = (0.45 + 0.55 * Math.sin(Math.PI * (0.15 + 0.7 * v))) * (1 - 0.3 * Math.pow(v, 6))
-    p.setXYZ(i, u * Ly.w * wp * 1.6, v * Ly.h, Ly.curl * v * v * Ly.h * 2 - 0.22 * Ly.w * Math.pow(u * 2, 2) * wp)
-    col.fill(0.7 + 0.4 * v, i * 3, i * 3 + 3)
+    const wide = (0.34 + 0.66 * Math.sin((Math.min(v, 0.7) / 0.7) * Math.PI * 0.5)) * 1.16
+    const x = (Math.sin(u * SPAN) / (2 * Math.sin(SPAN))) * wide
+    const y = v * (1 - (0.24 * u ** 4 + 0.06 * u * u) * v * v) // punta redonda
+    const cup = ((Math.cos(u * SPAN) - 1) / (2 * Math.sin(SPAN))) * wide
+    const flare = lip ? 0.16 * Math.max(0, (v - 0.66) / 0.34) ** 2 : 0
+    p.setXYZ(i, x, y - flare * 0.2, cup + 0.16 * Math.sin(v * Math.PI * 0.8) + 0.075 * u + flare)
+    col.fill(0.66 + 0.36 * v + 0.16 * v ** 6, i * 3, i * 3 + 3) // base en sombra, canto claro
   }
   g.setAttribute('color', new THREE.BufferAttribute(col, 3))
   g.computeVertexNormals()
   return g
-})
+}
+// una malla instanciada por forma: pétalos de dentro y pétalos con borde vuelto
+const petalGeo = [petalGeometry(false), petalGeometry(true)]
+const hitGeo = new THREE.SphereGeometry(0.45, 8, 6)
+const hitMat = new THREE.MeshBasicMaterial()
+const petalPose = new THREE.Object3D()
+petalPose.rotation.order = 'YXZ'
 const stemMat = L(0x6e8f5c)
 const leafMat = L(0x7fa06b, { side: THREE.DoubleSide })
 const calyxMat = L(0x5e8250)
@@ -62,9 +79,7 @@ function buildRose(slot: Slot) {
   const rng = mulberry(slot.seed)
   const group = new THREE.Group()
   const head = new THREE.Group()
-  const mats = LCOL.map(
-    (c) => new THREE.MeshLambertMaterial({ color: c, vertexColors: true, side: THREE.DoubleSide, emissive: 0xff9a6e, emissiveIntensity: 0 }),
-  )
+  const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, emissive: 0xff9a6e, emissiveIntensity: 0 })
   const H = slot.stem
   head.position.y = H
   const stem = new THREE.Mesh(stemGeo, stemMat)
@@ -83,16 +98,21 @@ function buildRose(slot: Slot) {
   cal.rotation.x = Math.PI
   cal.position.y = -0.03
   head.add(cal)
-  const petals: { m: THREE.Mesh; li: number; jit: number }[] = []
+  const meshes = petalGeo.map((geo, g) => {
+    const m = new THREE.InstancedMesh(geo, mat, LAYERS.reduce((n, Ly) => n + (Number(Ly.lip) === g ? Ly.n : 0), 0))
+    m.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.2, 0), 0.8) // fija: los pétalos se mueven al abrir
+    head.add(m)
+    return m
+  })
+  const used = [0, 0]
+  const petals: { m: THREE.InstancedMesh; i: number; li: number; a: number; jit: number; size: number }[] = []
   LAYERS.forEach((Ly, li) => {
     for (let k = 0; k < Ly.n; k++) {
-      const a = (k / Ly.n) * Math.PI * 2 + li * 0.8 + (rng() - 0.5) * 0.25
-      const m = new THREE.Mesh(petalGeo[li], mats[li])
-      m.rotation.order = 'YXZ'
-      m.rotation.y = a
-      m.position.set(Math.sin(a) * Ly.r, Ly.y + 0.02, Math.cos(a) * Ly.r)
-      head.add(m)
-      petals.push({ m, li, jit: (rng() - 0.5) * 0.12 })
+      const a = (k / Ly.n) * Math.PI * 2 + li * 2.4 + (rng() - 0.5) * 0.12
+      const g = Number(Ly.lip)
+      const i = used[g]++
+      meshes[g].setColorAt(i, LCOL[li])
+      petals.push({ m: meshes[g], i, li, a, jit: (rng() - 0.5) * 0.06, size: 0.97 + rng() * 0.06 })
     }
   })
   const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: dotTexture(), transparent: true, depthWrite: false, opacity: 0 }))
@@ -112,15 +132,21 @@ function buildRose(slot: Slot) {
   group.add(head)
   group.scale.setScalar(ROSE_SCALE)
   group.rotation.y = rng() * 6.28
-  return { group, head, petals, mats, halo, sparks, spPos, spGeo, spSeed, H, ph: rng() * 6.28 }
+  return { group, head, meshes, petals, mat, halo, sparks, spPos, spGeo, spSeed, H, ph: rng() * 6.28 }
 }
 
 function applyOpen(r: ReturnType<typeof buildRose>, o: number) {
   for (const p of r.petals) {
     const Ly = LAYERS[p.li]
-    const k = easeO(clamp((o - (4 - p.li) * 0.11) / 0.56, 0, 1))
-    p.m.rotation.x = lerp(Ly.c0, Ly.c1 + p.jit, k)
+    const k = easeO(clamp((o - (LAYERS.length - 1 - p.li) * 0.088) / 0.56, 0, 1)) // primero los de fuera
+    petalPose.position.set(Math.sin(p.a) * Ly.r, Ly.y + 0.02, Math.cos(p.a) * Ly.r)
+    petalPose.rotation.set(lerp(Ly.c0, Ly.c1 + p.jit, k), p.a, 0)
+    // cerrada, la cuchara y el borde van recogidos; al abrir se despliegan
+    petalPose.scale.set(Ly.w * p.size, Ly.h * p.size, Ly.w * p.size * lerp(0.6, 1, k))
+    petalPose.updateMatrix()
+    p.m.setMatrixAt(p.i, petalPose.matrix)
   }
+  for (const m of r.meshes) m.instanceMatrix.needsUpdate = true
   r.head.scale.setScalar(lerp(0.9, 1, easeO(o)))
 }
 
@@ -137,7 +163,8 @@ function Rose({ slot, open, glow, reduced, onTap, onBloomed }: RoseProps) {
   const st = useRef({ o: open ? 1 : 0, shown: -1, g: 0 })
   useEffect(
     () => () => {
-      r.mats.forEach((m) => m.dispose())
+      r.meshes.forEach((m) => m.dispose())
+      r.mat.dispose()
       r.halo.material.dispose()
       r.sparks.material.dispose()
       r.spGeo.dispose()
@@ -163,7 +190,7 @@ function Rose({ slot, open, glow, reduced, onTap, onBloomed }: RoseProps) {
     s.g += ((glow ? 1 : 0) - s.g) * (1 - Math.exp(-dt * 3))
     const g = s.g * (1 - s.o)
     const pulse = reduced ? 0.7 : 0.5 + 0.5 * Math.sin(t * 2.6)
-    r.mats.forEach((m) => (m.emissiveIntensity = g * (0.22 + 0.3 * pulse)))
+    r.mat.emissiveIntensity = g * (0.22 + 0.3 * pulse)
     r.halo.visible = g > 0.02
     r.halo.material.opacity = g * (0.55 + 0.4 * pulse)
     r.halo.scale.setScalar(lerp(1.2, 1.8, pulse))
@@ -185,17 +212,18 @@ function Rose({ slot, open, glow, reduced, onTap, onBloomed }: RoseProps) {
     <group position={[slot.x, 0, slot.z]}>
       <primitive object={r.group} />
       {/* zona táctil invisible: ~1,1 unidades de diámetro, > 44 px en un móvil */}
+      {/* visible={false}: three no la dibuja pero la sigue raycasteando */}
       <mesh
+        geometry={hitGeo}
+        material={hitMat}
+        visible={false}
         position={[0, (slot.stem + 0.25) * ROSE_SCALE, 0]}
         onClick={(e) => {
           if (e.delta > 6) return // fue un arrastre
           e.stopPropagation()
           onTap()
         }}
-      >
-        <sphereGeometry args={[0.45, 8, 6]} />
-        <meshBasicMaterial transparent opacity={0} depthWrite={false} />
-      </mesh>
+      />
     </group>
   )
 }
@@ -254,12 +282,12 @@ function Buds({ items }: { items: Bud[] }) {
 }
 
 /* ---------- diorama: peana, musgo, anillo dorado, vallita, piedras, sombra ---------- */
-function buildBase() {
+function buildBase(gaps: ReturnType<typeof fenceGaps>) {
   const g = new THREE.Group()
   const plinth = new THREE.Mesh(new THREE.CylinderGeometry(1, 1.04, 0.5, 64), L(0xf1d5d2))
   plinth.scale.set(RX + 0.12, 1, RZ + 0.12)
   plinth.position.y = -0.27
-  const moss = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 0.12, 64), L(0xa2b78f))
+  const moss = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 0.12, 64), L(0xa9c088))
   moss.scale.set(RX, 1, RZ)
   moss.position.y = -0.04
   const ring = new THREE.Mesh(new THREE.TorusGeometry(1, 0.017, 6, 96), L(0xd9b554))
@@ -267,12 +295,12 @@ function buildBase() {
   ring.scale.set(RX + 0.12, RZ + 0.12, 1)
   ring.position.y = -0.015
   g.add(plinth, moss, ring)
-  const FX = RX - 0.3
-  const FZ = RZ - 0.3
+  const FX = FENCE_X
+  const FZ = FENCE_Z
   const posts: number[] = []
   for (let i = 0; i < 52; i++) {
     const t = (i / 52) * Math.PI * 2
-    if (Math.abs(t - Math.PI / 2) > 0.2) posts.push(t)
+    if (!inGap(t, gaps)) posts.push(t)
   }
   const postMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.07, 0.34, 0.05), L(0xfbefe6), posts.length)
   const capMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(0.04, 8, 6), L(0xd9b554), posts.length)
@@ -287,14 +315,17 @@ function buildBase() {
     capMesh.setMatrixAt(i, dm.matrix)
   })
   g.add(postMesh, capMesh)
-  for (const y of [0.14, 0.26]) {
-    const tg = new THREE.TorusGeometry(1, 0.012, 5, 96, Math.PI * 2 - 0.46)
-    tg.rotateZ(Math.PI / 2 + 0.23)
-    const r = new THREE.Mesh(tg, L(0xfbefe6))
-    r.rotation.x = Math.PI / 2
-    r.scale.set(FX, FZ, 1)
-    r.position.y = y
-    g.add(r)
+  const rail = L(0xfbefe6)
+  for (const [from, len] of fenceArcs(gaps)) {
+    for (const y of [0.14, 0.26]) {
+      const tg = new THREE.TorusGeometry(1, 0.012, 5, Math.ceil((96 * len) / (Math.PI * 2)), len)
+      tg.rotateZ(from)
+      const r = new THREE.Mesh(tg, rail)
+      r.rotation.x = Math.PI / 2
+      r.scale.set(FX, FZ, 1)
+      r.position.y = y
+      g.add(r)
+    }
   }
   const stones = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.2, 0.22, 0.05, 10), L(0xefdcd2), 6)
   for (let i = 0; i < 6; i++) {
@@ -423,27 +454,69 @@ function Rig({ focus, bed, reduced, garden, onFocused, onCamBed }: RigProps) {
   return null
 }
 
-/* piedras de paso entre el cantero `bed - 1` y el `bed` */
-function Stones({ bed }: { bed: number }) {
-  const mesh = useMemo(() => {
-    const a = bedOrigin(bed - 1)
-    const b = bedOrigin(bed)
-    const len = Math.hypot(b.x - a.x, b.z - a.z)
-    const s0 = RX + 0.5
-    const n = Math.max(1, Math.floor((len - 2 * s0) / 0.8) + 1)
-    const m = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.2, 0.22, 0.05, 10), L(0xefdcd2), n)
-    const dm = new THREE.Object3D()
-    for (let i = 0; i < n; i++) {
-      const t = (s0 + ((len - 2 * s0) * (i + 0.5)) / n) / len
-      dm.position.set(a.x + (b.x - a.x) * t, 0.03, a.z + (b.z - a.z) * t)
+/* paso entre el cantero `bed - 1` y el `bed`: piedras planas sobre cada cantero e islitas en el aire, hechas como la peana */
+const PLINTH_Y = -0.53
+function buildStones(bed: number) {
+  const a = bedOrigin(bed - 1)
+  const b = bedOrigin(bed)
+  const len = Math.hypot(b.x - a.x, b.z - a.z)
+  const [ux, uz] = [(b.x - a.x) / len, (b.z - a.z) / len]
+  // radio de la valla y de la peana en la dirección del paso (igual desde los dos canteros)
+  const fence = 1 / Math.hypot(ux / FENCE_X, uz / FENCE_Z)
+  const edge = 1 / Math.hypot(ux / (RX + 0.12), uz / (RZ + 0.12))
+  const third = (len - 2 * edge) / 3
+  const R = third * 0.41 // las islitas no se tocan entre sí ni con las peanas
+  const at = (s: number) => ({ x: a.x + ux * s, z: a.z + uz * s })
+  const isles = [0.5, 1.5, 2.5].map((k) => at(edge + third * k))
+  const flat = [...[fence, fence + 0.32, len - fence - 0.32, len - fence].map(at), ...isles]
+
+  const g = new THREE.Group()
+  const dm = new THREE.Object3D()
+  const add = (
+    geo: THREE.BufferGeometry,
+    mat: THREE.Material,
+    spots: { x: number; z: number }[],
+    y: number,
+    scale: (i: number) => [number, number, number],
+  ) => {
+    const m = new THREE.InstancedMesh(geo, mat, spots.length)
+    spots.forEach((p, i) => {
+      dm.position.set(p.x, y, p.z)
       dm.rotation.set(0, i * 1.7, 0)
-      dm.scale.set(1.1 - (i % 3) * 0.08, 1, 0.8)
+      dm.scale.set(...scale(i))
       dm.updateMatrix()
       m.setMatrixAt(i, dm.matrix)
-    }
-    return m
-  }, [bed])
-  return <primitive object={mesh} />
+    })
+    g.add(m)
+  }
+  const cyl = (top: number, bottom: number, h: number) => new THREE.CylinderGeometry(top, bottom, h, 28)
+  add(cyl(R, R * 1.05, 0.5), L(0xf1d5d2), isles, -0.27, () => [1, 1, 1])
+  add(cyl(R * 0.9, R * 0.9, 0.12), L(0xa9c088), isles, -0.04, () => [1, 1, 1])
+  add(new THREE.TorusGeometry(R, 0.015, 6, 40).rotateX(Math.PI / 2), L(0xd9b554), isles, -0.015, () => [1, 1, 1])
+  add(new THREE.CylinderGeometry(0.2, 0.22, 0.05, 10), L(0xefdcd2), flat, 0.032, (i) => [1.05 - (i % 3) * 0.08, 1, 0.85])
+  add(
+    new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
+    new THREE.MeshBasicMaterial({ map: softTexture(), transparent: true, depthWrite: false, opacity: 0.6 }),
+    isles,
+    PLINTH_Y + 0.004,
+    () => [R * 3, 1, R * 3],
+  )
+  return g
+}
+function Stones({ bed }: { bed: number }) {
+  const g = useMemo(() => buildStones(bed), [bed])
+  // sin disposeTree: la textura de la sombra es compartida
+  useEffect(
+    () => () => {
+      for (const m of g.children as THREE.InstancedMesh<THREE.BufferGeometry, THREE.Material>[]) {
+        m.dispose()
+        m.geometry.dispose()
+        m.material.dispose()
+      }
+    },
+    [g],
+  )
+  return <primitive object={g} />
 }
 
 /** Libera de la GPU lo que se creó a mano (React Three Fiber no lo hace con <primitive>). */
@@ -459,29 +532,36 @@ function disposeTree(root: THREE.Object3D) {
 
 interface BedProps {
   bed: number
+  beds: number
   count: number
   canOpen: boolean
   reduced: boolean
   onTap: (i: number) => void
   onBloomed: () => void
 }
-function BedView({ bed, count, canOpen, reduced, onTap, onBloomed }: BedProps) {
-  const base = useMemo(buildBase, [])
+function BedView({ bed, beds, count, canOpen, reduced, onTap, onBloomed }: BedProps) {
+  // la valla se rehace si aparece un cantero vecino al que abrir paso
+  const last = bed >= beds - 1
+  const base = useMemo(() => buildBase(fenceGaps(bed, last ? bed + 1 : bed + 2)), [bed, last])
   const shadow = useMemo(buildShadow, [])
-  useEffect(
-    () => () => {
-      disposeTree(base)
-      disposeTree(shadow)
-    },
-    [base, shadow],
-  )
+  useEffect(() => () => disposeTree(base), [base])
+  useEffect(() => () => disposeTree(shadow), [shadow])
   const a = useMemo(() => assign(count, canOpen, bed), [count, canOpen, bed])
   const rest = a.glow ? [...a.roses, a.glow] : a.roses
   const o = bedOrigin(bed)
+  const spots = useMemo(
+    () => [
+      ...[...a.roses, ...(a.glow ? [a.glow] : [])].map((p) => ({ x: p.x, z: p.z, r: 0.36 })),
+      ...a.buds.map((p) => ({ x: p.x, z: p.z, r: 0.2 * p.s })),
+    ],
+    [a],
+  )
   return (
     <group position={[o.x, 0, o.z]}>
       <primitive object={shadow} />
       <primitive object={base} />
+      <Grass bed={bed} />
+      <ContactShadows spots={spots} />
       <Buds items={a.buds} />
       {rest.map((slot, i) => (
         <Rose
@@ -504,15 +584,19 @@ function Scene(props: GardenProps) {
   const bed = props.bed ?? 0
   return (
     <>
-      <hemisphereLight args={[0xfff4f0, 0xe8b7bf, 1.05]} />
-      <directionalLight args={[0xffe2c2, 1.6]} position={[-3, 7, 5]} />
+      {/* cielo cálido y rebote rosado; el sol, bajo y de lado, da volumen a los pétalos */}
+      <hemisphereLight args={[0xfff6ec, 0xcf9a93, 1.4]} />
+      <directionalLight args={[0xffdcae, 1.35]} position={[-5, 6, 4]} />
+      <Wind reduced={props.reduced} />
       <group ref={garden}>
         {bedsDrawn(props.beds, bed, camBed ?? bed, props.count).map((k) => (
-          <BedView key={k} bed={k} count={props.count} canOpen={props.canOpen} reduced={props.reduced} onTap={props.onTap} onBloomed={props.onBloomed} />
+          <BedView key={k} bed={k} beds={props.beds} count={props.count} canOpen={props.canOpen} reduced={props.reduced} onTap={props.onTap} onBloomed={props.onBloomed} />
         ))}
         {Array.from({ length: props.beds - 1 }, (_, k) => (
           <Stones key={k} bed={k + 1} />
         ))}
+        {/* espera a saber el cantero: si no, las mariposas cruzarían volando desde el primero */}
+        {!props.reduced && props.bed !== null && <Ambient bed={camBed ?? bed} />}
       </group>
       <Rig focus={props.focus} bed={props.bed} reduced={props.reduced} garden={garden} onFocused={props.onFocused} onCamBed={setCamBed} />
     </>
