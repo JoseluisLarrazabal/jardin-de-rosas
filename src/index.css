@@ -126,3 +126,24 @@ button.tag:active { transform: rotate(-0.4deg) scale(0.98); }
 .install svg { flex: none; color: var(--rose); }
 .install .close { top: 4px; right: 4px; padding: 0; }
 .install p { position: relative; margin: 0; font-size: 16px; line-height: 1.4; }
+
+/* ---- canteros: flechas y puntitos, solo si hay más de uno a la vista ---- */
+.beds {
+  position: absolute; z-index: 3; left: 0; right: 0; display: flex; justify-content: center; align-items: center; gap: 2px;
+  bottom: calc(max(24px, calc(env(safe-area-inset-bottom) + 16px)) + 82px); pointer-events: none; /* 82px: libra la etiqueta de dos líneas */
+}
+.bed-arrow, .bed-dot { pointer-events: auto; min-width: 44px; min-height: 44px; padding: 0; background: none; border: 0; touch-action: manipulation; }
+.bed-arrow { font: 600 32px/1 var(--hand); color: var(--muted); }
+.bed-arrow:hover:not([aria-disabled='true']) { color: var(--rose); }
+.bed-arrow[aria-disabled='true'] { opacity: 0.3; cursor: default; }
+.bed-dot { position: relative; }
+.bed-dot::before {
+  content: ''; position: absolute; left: 50%; top: 50%; width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; border-radius: 50%;
+  background: var(--paper); box-shadow: inset 0 0 0 1.5px var(--muted); transition: transform 0.3s ease, background 0.3s ease;
+}
+.bed-dot[aria-current='true']::before { background: var(--rose); box-shadow: none; transform: scale(1.25); }
+/* pantalla baja (teléfono acostado): a la derecha de la etiqueta, para no tapar rosas */
+@media (max-height: 600px) and (orientation: landscape) {
+  .beds { left: auto; right: max(12px, env(safe-area-inset-right)); bottom: max(24px, calc(env(safe-area-inset-bottom) + 16px)); }
+}
+@media (prefers-reduced-motion: reduce) { .bed-dot::before { transition: none; } }

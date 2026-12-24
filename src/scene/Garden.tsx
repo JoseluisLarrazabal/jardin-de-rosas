@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
-import { assign, LAYOUT, mulberry, pathX, RX, RZ, slotOf, type Bud, type Slot } from '../logic'
+import { assign, bedAt, bedLayout, bedOrigin, bedsDrawn, MAX_BUDS, mulberry, pathX, RX, RZ, SLOT_COUNT, slotOf, type Bud, type Slot } from '../logic'
 
 const DEG = Math.PI / 180
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v))
@@ -202,7 +202,6 @@ function Rose({ slot, open, glow, reduced, onTap, onBloomed }: RoseProps) {
 
 /* ---------- capullos decorativos (y puestos aún sin usar): una sola malla instanciada ---------- */
 const BUD_COLORS = ['#C0213F', '#E4607A', '#F08FA2', '#A81C3C', '#E87B8C', '#F4B1BE'].map((h) => new THREE.Color(h))
-const MAX_BUDS = 120
 function Buds({ items }: { items: Bud[] }) {
   const bud = useRef<THREE.InstancedMesh>(null)
   const cal = useRef<THREE.InstancedMesh>(null)
@@ -330,9 +329,18 @@ function buildShadow() {
 
 /* ---------- cámara: arrastre gira un poco; enfocar acerca la cámara con la rosa en la mitad alta ---------- */
 const LOOK0 = new THREE.Vector3(0, 0.2, 0.2)
-function Rig({ focus, reduced, garden, onFocused }: { focus: number | null; reduced: boolean; garden: React.RefObject<THREE.Group | null>; onFocused: () => void }) {
+interface RigProps {
+  focus: number | null
+  bed: number | null
+  reduced: boolean
+  garden: React.RefObject<THREE.Group | null>
+  onFocused: () => void
+  /** cantero más cercano a la cámara, en cada fotograma */
+  onCamBed: (bed: number) => void
+}
+function Rig({ focus, bed, reduced, garden, onFocused, onCamBed }: RigProps) {
   const gl = useThree((s) => s.gl)
-  const s = useRef({ yaw: 0, yawS: 0, f: 0, last: 0, told: false })
+  const s = useRef({ yaw: 0, yawS: 0, f: 0, last: 0, told: false, cx: 0, cz: 0, ready: false })
   const tmp = useMemo(() => ({ look: new THREE.Vector3(), head: new THREE.Vector3(), pos: new THREE.Vector3() }), [])
   if (focus !== null) s.current.last = focus
   useEffect(() => {
@@ -369,8 +377,19 @@ function Rig({ focus, reduced, garden, onFocused }: { focus: number | null; redu
     const cam = camera as THREE.PerspectiveCamera
     const lock = focus !== null // leyendo: el jardín no gira
     q.yawS = reduced || lock ? q.yawS : q.yawS + (q.yaw - q.yawS) * (1 - Math.exp(-dt * 12))
+    // viaja al cantero actual (el primero que llega se coloca de golpe) y el giro es alrededor de su centro
+    const o = bedOrigin(bed ?? 0)
+    const k = reduced || !q.ready ? 1 : 1 - Math.exp(-dt * 4)
+    q.cx += (o.x - q.cx) * k
+    q.cz += (o.z - q.cz) * k
+    if (bed !== null) {
+      q.ready = true
+      onCamBed(bedAt(q.cx))
+    }
     if (garden.current) {
       garden.current.rotation.y = q.yawS
+      tmp.pos.set(q.cx, 0, q.cz).applyAxisAngle(THREE.Object3D.DEFAULT_UP, q.yawS)
+      garden.current.position.set(q.cx - tmp.pos.x, 0, q.cz - tmp.pos.z)
       garden.current.updateMatrixWorld(true)
     }
     const goal = focus !== null ? 1 : 0
@@ -385,10 +404,13 @@ function Rig({ focus, reduced, garden, onFocused }: { focus: number | null; redu
     const dBase = Math.max(10, (RX + 0.5) / (tanH * aspect), (RZ + 0.4) / (tanH * 1.5))
     const el = lerp(52, 42, q.f) * DEG
     const dist = lerp(dBase, dBase * 0.78, q.f)
-    tmp.look.copy(LOOK0)
+    tmp.look.set(LOOK0.x + q.cx, LOOK0.y, LOOK0.z + q.cz)
     if (q.f > 0) {
-      const sl = LAYOUT.slots[slotOf(q.last)]
-      tmp.head.set(sl.x, (sl.stem + 0.1) * ROSE_SCALE, sl.z).applyAxisAngle(THREE.Object3D.DEFAULT_UP, q.yawS)
+      const { bed: sb, slot } = slotOf(q.last)
+      const sl = bedLayout(sb).slots[slot]
+      const so = bedOrigin(sb)
+      tmp.head.set(so.x + sl.x, (sl.stem + 0.1) * ROSE_SCALE, so.z + sl.z)
+      garden.current?.localToWorld(tmp.head)
       // la rosa queda en el ~22 % superior de la pantalla; la hoja ocupa como mucho el 60 % de abajo
       const shift = 0.3 * 2 * dist * tanH
       tmp.head.y -= Math.cos(el) * shift
@@ -401,39 +423,108 @@ function Rig({ focus, reduced, garden, onFocused }: { focus: number | null; redu
   return null
 }
 
-function Scene(props: GardenProps) {
-  const garden = useRef<THREE.Group>(null)
+/* piedras de paso entre el cantero `bed - 1` y el `bed` */
+function Stones({ bed }: { bed: number }) {
+  const mesh = useMemo(() => {
+    const a = bedOrigin(bed - 1)
+    const b = bedOrigin(bed)
+    const len = Math.hypot(b.x - a.x, b.z - a.z)
+    const s0 = RX + 0.5
+    const n = Math.max(1, Math.floor((len - 2 * s0) / 0.8) + 1)
+    const m = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.2, 0.22, 0.05, 10), L(0xefdcd2), n)
+    const dm = new THREE.Object3D()
+    for (let i = 0; i < n; i++) {
+      const t = (s0 + ((len - 2 * s0) * (i + 0.5)) / n) / len
+      dm.position.set(a.x + (b.x - a.x) * t, 0.03, a.z + (b.z - a.z) * t)
+      dm.rotation.set(0, i * 1.7, 0)
+      dm.scale.set(1.1 - (i % 3) * 0.08, 1, 0.8)
+      dm.updateMatrix()
+      m.setMatrixAt(i, dm.matrix)
+    }
+    return m
+  }, [bed])
+  return <primitive object={mesh} />
+}
+
+/** Libera de la GPU lo que se creó a mano (React Three Fiber no lo hace con <primitive>). */
+function disposeTree(root: THREE.Object3D) {
+  root.traverse((n) => {
+    if (n instanceof THREE.InstancedMesh) n.dispose()
+    if (!(n instanceof THREE.Mesh)) return
+    n.geometry.dispose()
+    n.material.map?.dispose()
+    n.material.dispose()
+  })
+}
+
+interface BedProps {
+  bed: number
+  count: number
+  canOpen: boolean
+  reduced: boolean
+  onTap: (i: number) => void
+  onBloomed: () => void
+}
+function BedView({ bed, count, canOpen, reduced, onTap, onBloomed }: BedProps) {
   const base = useMemo(buildBase, [])
   const shadow = useMemo(buildShadow, [])
-  const a = useMemo(() => assign(props.count, props.canOpen), [props.count, props.canOpen])
+  useEffect(
+    () => () => {
+      disposeTree(base)
+      disposeTree(shadow)
+    },
+    [base, shadow],
+  )
+  const a = useMemo(() => assign(count, canOpen, bed), [count, canOpen, bed])
   const rest = a.glow ? [...a.roses, a.glow] : a.roses
+  const o = bedOrigin(bed)
+  return (
+    <group position={[o.x, 0, o.z]}>
+      <primitive object={shadow} />
+      <primitive object={base} />
+      <Buds items={a.buds} />
+      {rest.map((slot, i) => (
+        <Rose
+          key={slot.seed}
+          slot={slot}
+          open={i < a.roses.length}
+          glow={i === a.glowIdx}
+          reduced={reduced}
+          onTap={() => onTap(bed * SLOT_COUNT + i)}
+          onBloomed={onBloomed}
+        />
+      ))}
+    </group>
+  )
+}
+
+function Scene(props: GardenProps) {
+  const garden = useRef<THREE.Group>(null)
+  const [camBed, setCamBed] = useState<number | null>(null)
+  const bed = props.bed ?? 0
   return (
     <>
       <hemisphereLight args={[0xfff4f0, 0xe8b7bf, 1.05]} />
       <directionalLight args={[0xffe2c2, 1.6]} position={[-3, 7, 5]} />
-      <primitive object={shadow} />
       <group ref={garden}>
-        <primitive object={base} />
-        <Buds items={a.buds} />
-        {rest.map((slot, i) => (
-          <Rose
-            key={slot.seed}
-            slot={slot}
-            open={i < props.count}
-            glow={i === a.glowIdx}
-            reduced={props.reduced}
-            onTap={() => props.onTap(i)}
-            onBloomed={props.onBloomed}
-          />
+        {bedsDrawn(props.beds, bed, camBed ?? bed, props.count).map((k) => (
+          <BedView key={k} bed={k} count={props.count} canOpen={props.canOpen} reduced={props.reduced} onTap={props.onTap} onBloomed={props.onBloomed} />
+        ))}
+        {Array.from({ length: props.beds - 1 }, (_, k) => (
+          <Stones key={k} bed={k + 1} />
         ))}
       </group>
-      <Rig focus={props.focus} reduced={props.reduced} garden={garden} onFocused={props.onFocused} />
+      <Rig focus={props.focus} bed={props.bed} reduced={props.reduced} garden={garden} onFocused={props.onFocused} onCamBed={setCamBed} />
     </>
   )
 }
 
 export interface GardenProps {
   count: number
+  /** canteros visibles */
+  beds: number
+  /** cantero al que viaja la cámara (null: aún sin datos) */
+  bed: number | null
   canOpen: boolean
   focus: number | null
   reduced: boolean

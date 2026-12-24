@@ -32,6 +32,8 @@ export const RX = 3.3
 export const RZ = 4.1
 export const SLOT_COUNT = 28
 export const DECOR_COUNT = 40
+/** Capacidad de cada malla de capullos (decoración + puestos de un cantero). */
+export const MAX_BUDS = 120
 
 export const pathX = (z: number) => 0.35 + 0.18 * Math.sin(z * 2)
 
@@ -63,8 +65,8 @@ export interface Bud {
 const inGarden = (x: number, z: number) =>
   (x / (RX - 0.85)) ** 2 + (z / (RZ - 0.9)) ** 2 <= 1 && !(z > 1.1 && Math.abs(x - pathX(z)) < 0.55)
 
-function build() {
-  const rng = mulberry(11)
+function build(bed: number) {
+  const rng = mulberry(11 + 7919 * bed) // bed 0 = 11: no tocar, mueve rosas ya abiertas
   const sample = () => {
     for (;;) {
       const x = (rng() * 2 - 1) * RX
@@ -88,7 +90,7 @@ function build() {
         best = c
       }
     }
-    slots.push({ ...best, stem: 0.5 + rng() * 0.15, seed: 100 + i })
+    slots.push({ ...best, stem: 0.5 + rng() * 0.15, seed: 100 + i + 1000 * bed })
   }
   const decor: Bud[] = []
   for (let tries = 0; decor.length < DECOR_COUNT && tries < 6000; tries++) {
@@ -109,21 +111,55 @@ function build() {
   return { slots, decor, slotBuds }
 }
 
-export const LAYOUT = build()
+export const LAYOUT = build(0)
 
-/** Reparto para `n` poemas abiertos: rosas = primeros n puestos, el siguiente brilla si canOpen,
- * el resto se ve como capullo decorativo. Prefijo estable al crecer n. */
-export function assign(n: number, canOpen: boolean) {
-  const used = Math.min(n, LAYOUT.slots.length)
-  const glowIdx = canOpen && used < LAYOUT.slots.length ? used : -1
+const beds = new Map<number, ReturnType<typeof build>>([[0, LAYOUT]])
+/** Puestos y decoración del cantero `bed` (cada uno con su propio generador). */
+export function bedLayout(bed: number) {
+  let b = beds.get(bed)
+  if (!b) beds.set(bed, (b = build(bed)))
+  return b
+}
+
+/** Centro del cantero en el mundo: una cadena suave hacia +x. */
+const BED_GAP = 9.6
+export const bedOrigin = (bed: number) => ({ x: BED_GAP * bed, z: 1.2 * Math.sin(bed * 1.3) })
+/** Cantero más cercano a la coordenada `x` del mundo. */
+export const bedAt = (x: number) => Math.round(x / BED_GAP)
+
+/** Cantero del poema `i` (0-based). */
+export const bedOf = (i: number) => Math.floor(i / SLOT_COUNT)
+
+/** Cuántos canteros se ven: el 0 siempre; el k ≥ 1 solo si ya abrió las 28k anteriores Y existe un poema 28k+1
+ * (así nunca insinúa cuántos hay ni promete rosas inexistentes). */
+export function bedsVisible(opened: number, total: number) {
+  return 1 + Math.max(0, Math.min(bedOf(opened), bedOf(total - 1)))
+}
+
+/** Canteros que se dibujan: los vecinos del destino y los de la cámara (mientras viaja), y el de la próxima rosa,
+ * que debe estar montado antes de abrirse para que se vea florecer.
+ * shortcut: solo vecinos inmediatos; en ventanas 21:9 y con el jardín girado asomaría el siguiente. Ampliar a 2 si importa el escritorio. */
+export const bedsDrawn = (beds: number, bed: number, cam: number, opened: number) =>
+  Array.from({ length: beds }, (_, k) => k).filter((k) => Math.abs(k - bed) <= 1 || Math.abs(k - cam) <= 1 || k === bedOf(opened))
+
+/** Cantero donde arranca la cámara: el de la rosa de hoy; si no hay, el de la última abierta. */
+export const startBed = (opened: number, canOpen: boolean) => bedOf(canOpen ? opened : Math.max(0, opened - 1))
+
+/** Reparto del cantero `bed` para `n` poemas abiertos en total: rosas = primeros puestos de ese cantero, el siguiente
+ * brilla si canOpen, el resto se ve como capullo decorativo. Prefijo estable al crecer n. */
+export function assign(n: number, canOpen: boolean, bed = 0) {
+  const L = bedLayout(bed)
+  const local = n - bed * SLOT_COUNT
+  const used = Math.min(Math.max(local, 0), SLOT_COUNT)
+  const glowIdx = canOpen && local >= 0 && local < SLOT_COUNT ? local : -1
   const firstBud = used + (glowIdx >= 0 ? 1 : 0)
   return {
-    roses: LAYOUT.slots.slice(0, used),
-    glow: glowIdx >= 0 ? LAYOUT.slots[glowIdx] : null,
+    roses: L.slots.slice(0, used),
+    glow: glowIdx >= 0 ? L.slots[glowIdx] : null,
     glowIdx,
-    buds: [...LAYOUT.decor, ...LAYOUT.slotBuds.slice(firstBud)],
+    buds: [...L.decor, ...L.slotBuds.slice(firstBud)],
   }
 }
 
-/** Puesto de la rosa de un poema: más allá de los puestos se reutilizan en orden (estable). */
-export const slotOf = (i: number) => ((i % SLOT_COUNT) + SLOT_COUNT) % SLOT_COUNT
+/** Dónde vive la rosa del poema `i`: cantero + puesto. */
+export const slotOf = (i: number) => ({ bed: bedOf(i), slot: ((i % SLOT_COUNT) + SLOT_COUNT) % SLOT_COUNT })

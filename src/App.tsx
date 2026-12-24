@@ -1,6 +1,6 @@
 import { Component, lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { getState, openNext, type GardenState } from './api'
-import { SLOT_COUNT, tagInfo, type Load } from './logic'
+import { bedOf, bedsVisible, startBed, tagInfo, type Load } from './logic'
 import InstallHint from './ui/InstallHint'
 import Poem from './ui/Poem'
 
@@ -43,8 +43,9 @@ class SceneBoundary extends Component<{ onFail: () => void; children: ReactNode 
 export default function App() {
   const reduced = useReducedMotion()
   const [load, setLoad] = useState<Load>('loading')
-  const [data, setData] = useState<GardenState>({ poems: [], canOpen: false, more: true, offline: false })
+  const [data, setData] = useState<GardenState>({ poems: [], canOpen: false, more: true, total: 0, offline: false })
   const [focus, setFocus] = useState<number | null>(null)
+  const [bed, setBed] = useState<number | null>(null)
   const [reading, setReading] = useState<{ idx: number; fresh: boolean } | null>(null)
   const [webgl, setWebgl] = useState(hasWebGL)
   const busy = useRef(false)
@@ -57,7 +58,9 @@ export default function App() {
   const reload = useCallback(async () => {
     setLoad('loading')
     try {
-      setData(await getState())
+      const st = await getState()
+      setData(st)
+      setBed(startBed(st.poems.length, st.canOpen))
       setLoad('ok')
     } catch {
       fail()
@@ -75,6 +78,7 @@ export default function App() {
   }, [])
   const read = async (idx: number, fresh: boolean, bloom = fresh) => {
     setFocus(idx)
+    setBed(bedOf(idx))
     if (!reduced && webgl) {
       await new Promise<void>((res) => {
         pending.current = { need: bloom ? 2 : 1, done: res }
@@ -85,8 +89,9 @@ export default function App() {
     setReading({ idx, fresh })
   }
 
-  // Sin capullo (jardín lleno) no hay rosa que se abra ni onBloomed: no se espera a esa animación.
-  const bud = data.poems.length < SLOT_COUNT
+  // Sin capullo (no hay próximo poema) no hay rosa que se abra ni onBloomed: no se espera a esa animación.
+  const bud = data.more
+  const beds = bedsVisible(data.poems.length, data.total)
   const open = async () => {
     if (busy.current) return
     busy.current = true
@@ -133,7 +138,7 @@ export default function App() {
         <div className="stage" aria-hidden="true">
           <SceneBoundary onFail={() => setWebgl(false)}>
             <Suspense fallback={null}>
-              <Garden count={data.poems.length} canOpen={canOpen && load === 'ok'} focus={focus} reduced={reduced} onTap={tap} onFocused={signal} onBloomed={signal} />
+              <Garden count={data.poems.length} beds={beds} bed={bed} canOpen={canOpen && load === 'ok'} focus={focus} reduced={reduced} onTap={tap} onFocused={signal} onBloomed={signal} />
             </Suspense>
           </SceneBoundary>
         </div>
@@ -168,6 +173,22 @@ export default function App() {
           </button>
         )}
       </div>
+
+      {/* con una rosa enfocada no se navega: su cantero podría dejar de dibujarse */}
+      {webgl && beds > 1 && focus === null && bed !== null && (
+        <nav className="beds" aria-label="Canteros">
+          {/* aria-disabled y no disabled: al llegar al borde, el foco no se pierde */}
+          <button type="button" className="bed-arrow" aria-label="Cantero anterior" aria-disabled={bed <= 0} onClick={() => setBed(Math.max(0, bed - 1))}>
+            ‹
+          </button>
+          {Array.from({ length: beds }, (_, k) => (
+            <button key={k} type="button" className="bed-dot" aria-label={`Cantero ${k + 1}`} aria-current={k === bed ? 'true' : undefined} onClick={() => setBed(k)} />
+          ))}
+          <button type="button" className="bed-arrow" aria-label="Cantero siguiente" aria-disabled={bed >= beds - 1} onClick={() => setBed(Math.min(beds - 1, bed + 1))}>
+            ›
+          </button>
+        </nav>
+      )}
 
       <header className="top">
         {!reading && <h1>Daniela's Garden of Flowers</h1>}
