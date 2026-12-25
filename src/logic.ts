@@ -232,3 +232,46 @@ export function underTitle(y: number, z: number, tanHalfFov: number, width: numb
   const band = width > height ? 60 : 110 // en vertical, el título baja con el área segura del iPhone
   return Math.min(y, (1 - (2 * band) / height) * tanHalfFov * -z - 0.45) // 0.45: media envergadura
 }
+
+/* ---------- vista: giro libre y zoom ---------- */
+export const clampZoom = (z: number) => Math.min(2, Math.max(1, z))
+/** Zoom tras mover un dedo del pellizco: la separación pasa de `before` a `after` px. */
+export const pinchZoom = (z: number, before: number, after: number) => (before > 0 ? clampZoom((z * after) / before) : z)
+
+/** Distancia de la cámara para que el diorama entre entero con el giro `yaw` (la elipse cambia de ancho al girar). */
+export function viewDistance(yaw: number, aspect: number, tanHalfFov: number) {
+  const c = Math.cos(yaw)
+  const s = Math.sin(yaw)
+  return Math.max(10, (Math.hypot(RX * c, RZ * s) + 0.5) / (tanHalfFov * aspect), (Math.hypot(RZ * c, RX * s) + 0.4) / (tanHalfFov * 1.5))
+}
+
+/** Cuánto se hunde (0..1) un cantero vecino que el giro dejó delante del que se mira: `front` es su distancia hacia la cámara.
+ * Desde 3 para no tocar la vista sin girar, donde los vecinos se desvían hasta ~2,4. */
+export function sinkOf(front: number) {
+  const k = Math.min(1, Math.max(0, (front - 3) / 4))
+  return k * k * (3 - 2 * k)
+}
+
+/** Con la cámara cerca, el piso del musgo puede dejar a una mariposa por encima del techo del título: en vez de
+ * hundirla, se corre hacia la cámara. (`y`, `z`) en espacio de cámara; (`ny`, `nz`): el eje z del mundo en ese espacio.
+ * Devuelve cuánto sumar a la z del mundo. */
+export function titlePush(y: number, z: number, ny: number, nz: number, tanHalfFov: number, width: number, height: number) {
+  const over = y - underTitle(y, z, tanHalfFov, width, height)
+  if (over <= 0) return 0
+  const k = underTitle(Infinity, -1, tanHalfFov, width, height) + 0.45
+  return -over / (ny + k * nz)
+}
+
+/** Susto de una mariposa, `u` de 0 a 1: sale disparada y vuelve despacio. 0 = en su ruta. */
+export function startleOut(u: number) {
+  if (u <= 0 || u >= 1) return 0
+  if (u < 0.25) return 1 - (1 - u / 0.25) ** 3
+  const k = (u - 0.25) / 0.75
+  return 1 - k * k * (3 - 2 * k)
+}
+
+/** Resorte amortiguado de una rosa rozada (ángulo `a`, velocidad `v`); modifica el objeto. */
+export function spring(s: { a: number; v: number }, dt: number) {
+  s.v += (-60 * s.a - 5 * s.v) * dt
+  s.a += s.v * dt
+}

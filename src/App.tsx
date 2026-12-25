@@ -1,8 +1,11 @@
 import { Component, lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { getState, openNext, type GardenState } from './api'
 import { bedOf, bedsVisible, startBed, tagInfo, type Load } from './logic'
+import { music } from './music'
+import Book from './ui/Book'
 import InstallHint from './ui/InstallHint'
 import Poem from './ui/Poem'
+import Tools from './ui/Tools'
 
 const Garden = lazy(() => import('./scene/Garden'))
 
@@ -52,8 +55,28 @@ export default function App() {
   const retryOpen = useRef(false)
   const tagRef = useRef<HTMLButtonElement>(null)
   const appRef = useRef<HTMLDivElement>(null)
+  const bookRef = useRef<HTMLButtonElement>(null)
+  const [book, setBook] = useState(false)
+  // apagada siempre al abrir: no se guarda
+  const [musicOn, setMusicOn] = useState(false)
+  useEffect(() => () => music.stop(), [])
+  const toggleMusic = () => {
+    try {
+      if (musicOn) music.stop()
+      else music.start() // dentro del toque: iOS no deja arrancar audio de otra forma
+      setMusicOn(!musicOn)
+    } catch {
+      /* sin WebAudio: el botón queda apagado */
+    }
+  }
 
   const fail = () => setLoad('error')
+  // sin escena no hay botón de música: que no quede sonando
+  const sceneFailed = () => {
+    music.stop()
+    setMusicOn(false)
+    setWebgl(false)
+  }
 
   const reload = useCallback(async () => {
     setLoad('loading')
@@ -77,6 +100,7 @@ export default function App() {
     if (p.need > 0 && --p.need === 0) p.done()
   }, [])
   const read = async (idx: number, fresh: boolean, bloom = fresh) => {
+    setBook(false) // pudo abrirse mientras el servidor respondía
     setFocus(idx)
     setBed(bedOf(idx))
     if (!reduced && webgl) {
@@ -102,6 +126,7 @@ export default function App() {
       setLoad('ok')
       if (next.poems.length) {
         const fresh = next.poems.length > data.poems.length
+        if (fresh) music.chime()
         await read(next.poems.length - 1, fresh, fresh && bud)
       }
       else busy.current = false
@@ -121,6 +146,11 @@ export default function App() {
   const canOpen = data.canOpen
   const tap = (i: number) => (i < data.poems.length ? void reread(i) : canOpen ? void open() : undefined)
 
+  const closeBook = () => {
+    setBook(false)
+    requestAnimationFrame(() => bookRef.current?.focus({ preventScroll: true }))
+  }
+
   const close = () => {
     setReading(null)
     setFocus(null)
@@ -136,7 +166,7 @@ export default function App() {
     <div className="app" lang="es" ref={appRef} tabIndex={-1}>
       {webgl && (
         <div className="stage" aria-hidden="true">
-          <SceneBoundary onFail={() => setWebgl(false)}>
+          <SceneBoundary onFail={sceneFailed}>
             <Suspense fallback={null}>
               <Garden count={data.poems.length} beds={beds} bed={bed} canOpen={canOpen && load === 'ok'} focus={focus} reduced={reduced} onTap={tap} onFocused={signal} onBloomed={signal} />
             </Suspense>
@@ -144,25 +174,28 @@ export default function App() {
         </div>
       )}
 
-      <nav className={webgl ? 'sr' : 'plain'} aria-label="Poemas">
-        {!webgl && <p className="plain-note">El jardín no se pudo dibujar, pero tus poemas siguen aquí.</p>}
-        <ul>
-          {data.poems.map((p, i) => (
-            <li key={i}>
-              <button type="button" onClick={() => void reread(i)}>
-                {webgl ? `Releer: ${label(p)}` : label(p)}
-              </button>
-            </li>
-          ))}
-          {canOpen && load === 'ok' && (
-            <li>
-              <button type="button" onClick={() => void open()}>
-                Abrir la rosa de hoy
-              </button>
-            </li>
-          )}
-        </ul>
-      </nav>
+      {/* sin escena no hay rosas que tocar ni libro: la lista es el jardín */}
+      {!webgl && (
+        <nav className="plain" aria-label="Poemas">
+          <p className="plain-note">El jardín no se pudo dibujar, pero tus poemas siguen aquí.</p>
+          <ul>
+            {data.poems.map((p, i) => (
+              <li key={i}>
+                <button type="button" onClick={() => void reread(i)}>
+                  {label(p)}
+                </button>
+              </li>
+            ))}
+            {canOpen && load === 'ok' && (
+              <li>
+                <button type="button" onClick={() => void open()}>
+                  Abrir la rosa de hoy
+                </button>
+              </li>
+            )}
+          </ul>
+        </nav>
+      )}
 
       <div className="tag-wrap" role="status">
         {tag.action === 'none' ? (
@@ -193,8 +226,23 @@ export default function App() {
       <header className="top">
         {!reading && <h1>Daniela's Garden of Flowers</h1>}
         <InstallHint hidden={!!reading} />
+        {/* debajo de la ayuda: así no la empuja sobre el jardín */}
+        {webgl && focus === null && (
+          <Tools onBook={data.poems.length ? () => setBook(true) : null} bookRef={bookRef} music={musicOn} onMusic={toggleMusic} />
+        )}
       </header>
 
+      {book && (
+        <Book
+          titles={data.poems.map(label)}
+          reduced={reduced}
+          onPick={(i) => {
+            setBook(false)
+            void reread(i)
+          }}
+          onClose={closeBook}
+        />
+      )}
       {poem && reading && <Poem poem={poem} fresh={reading.fresh} reduced={reduced} onClose={close} />}
     </div>
   )

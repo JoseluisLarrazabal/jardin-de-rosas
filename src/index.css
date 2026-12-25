@@ -42,20 +42,13 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .stage, .gl { position: absolute; inset: 0; width: 100%; height: 100%; }
 .stage canvas { display: block; touch-action: none; outline: none; }
 
-/* lista accesible fuera del canvas (oculta a la vista, visible para lectores de pantalla) */
-.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.sr ul, .plain ul { list-style: none; margin: 0; padding: 0; }
+/* sin WebGL: la lista de poemas es el jardín */
 .plain { position: absolute; z-index: 2; inset: 0 0 110px; overflow-y: auto; padding: calc(max(12px, env(safe-area-inset-top)) + 52px) 20px 0; }
+.plain ul { list-style: none; margin: 0; padding: 0; }
 .plain-note { font-family: var(--hand); font-size: 24px; color: var(--muted); margin: 0 0 16px; }
 .app:has(.install) .plain { padding-top: calc(env(safe-area-inset-top) + 184px); } /* título + ayuda de instalación (arriba) no tapan la nota */
 .plain li { margin-bottom: 10px; }
-/* con foco de teclado dentro, la lista se muestra como hoja sobre la etiqueta */
-.sr:focus-within {
-  inset: auto 12px calc(max(24px, env(safe-area-inset-bottom) + 16px) + 84px) 12px; z-index: 4; width: auto; height: auto; max-height: 50dvh;
-  overflow-y: auto; clip-path: none; white-space: normal; padding: 20px; background: var(--paper); border-radius: 26px; box-shadow: 0 1px 0 var(--stitch), 0 24px 40px -18px var(--shadow);
-}
-.sr:focus-within li { margin-bottom: 10px; }
-.plain button, .sr:focus-within button { width: 100%; min-height: 56px; padding: 10px 20px; text-align: left; background: var(--paper); border: 1.5px dashed var(--stitch); border-radius: 18px; font-size: 18px; }
+.plain button { width: 100%; min-height: 56px; padding: 10px 20px; text-align: left; background: var(--paper); border: 1.5px dashed var(--stitch); border-radius: 18px; font-size: 18px; }
 
 /* ---- etiqueta de regalo ---- */
 .tag-wrap {
@@ -88,7 +81,7 @@ button.tag:active { transform: rotate(-0.4deg) scale(0.98); }
 .sheet.out { animation: sink 0.32s ease-in both; }
 .sheet:focus-visible, .sheet-scroll:focus-visible { outline: none; }
 .sheet-seam { position: absolute; inset: 9px; border: 1.5px dashed var(--stitch); border-radius: 18px; pointer-events: none; }
-.sheet-scroll { overflow-y: auto; overscroll-behavior: contain; padding: 58px 18px 28px; max-height: inherit; }
+.sheet-scroll { overflow-y: auto; overscroll-behavior: contain; padding: 58px 18px 28px; max-height: inherit; scrollbar-width: thin; scrollbar-color: var(--stitch) transparent; }
 .sheet h2 { margin: 0 0 14px; font: 600 30px/1 var(--hand); color: var(--rose); padding-right: 64px; }
 .poem { font-size: 16px; line-height: 1.5; font-variation-settings: 'opsz' 24; }
 .poem p { margin: 0 0 18px; }
@@ -99,6 +92,16 @@ button.tag:active { transform: rotate(-0.4deg) scale(0.98); }
   background: var(--paper); border: 0; border-radius: 22px; font: 600 23px/1 var(--hand); color: var(--muted);
 }
 .close:hover { color: var(--rose); }
+
+/* el libro: índice con renglones cosidos; el encabezado queda quieto y solo corre la lista */
+.book h2 { margin: 0; padding: 26px 100px 12px 18px; }
+.book .sheet-scroll { min-height: 0; max-height: none; margin-bottom: 14px; padding: 0 18px 12px; }
+.book ul { list-style: none; margin: 0; padding: 0; }
+.book li + li { border-top: 1.5px dashed var(--stitch); }
+.book li button { width: 100%; min-height: 48px; padding: 10px 4px; text-align: left; background: none; border: 0; font-size: 17px; line-height: 1.3; }
+.book li button:hover { color: var(--rose); }
+.book li button:active { transform: translateY(1px); }
+.book li button:focus-visible { outline-offset: -3px; }
 
 @keyframes rise { from { transform: translateY(calc(100% + 40px)); } to { transform: none; } }
 @keyframes sink { to { transform: translateY(calc(100% + 40px)); opacity: 0; } }
@@ -113,7 +116,26 @@ button.tag:active { transform: rotate(-0.4deg) scale(0.98); }
   position: absolute; z-index: 3; top: 0; left: 0; right: 0; display: flex; flex-direction: column; align-items: center; gap: 10px;
   padding: max(12px, calc(env(safe-area-inset-top) + 8px)) 12px 0; pointer-events: none;
 }
-.top h1 { margin: 0; font: 600 28px/1.1 var(--hand); color: var(--ink); text-align: center; text-wrap: balance; }
+.top h1 { margin: 0; font: 600 28px/1.1 var(--hand); color: var(--ink); text-align: center; text-wrap: balance; text-shadow: 0 0 3px var(--bg), 0 0 6px var(--bg), 0 0 12px var(--bg), 0 0 18px var(--bg); /* legible con rosas detrás (zoom o giro) */ }
+/* libro y música: dos círculos de papel con costura, uno a cada lado bajo el título */
+.tools { align-self: stretch; display: flex; justify-content: space-between; padding-inline: env(safe-area-inset-left) env(safe-area-inset-right); }
+.tool {
+  position: relative; display: grid; place-items: center; width: 48px; height: 48px; padding: 0; pointer-events: auto; touch-action: manipulation;
+  background: var(--paper); color: var(--muted); border: 0; border-radius: 50%; box-shadow: 0 1px 0 var(--stitch), 0 12px 20px -12px var(--shadow);
+  transition: transform 0.3s ease, background 0.3s ease, color 0.3s ease;
+}
+.tool::before { content: ''; position: absolute; inset: 4px; border: 1.5px dashed var(--stitch); border-radius: 50%; pointer-events: none; }
+.tool.music { margin-left: auto; }
+.tool:hover { color: var(--rose); }
+.tool:active { transform: scale(0.95); }
+.tool[aria-pressed='true'] { background: var(--rose); color: var(--paper); }
+.tool[aria-pressed='true']::before { border-color: var(--paper); opacity: 0.6; }
+@media (prefers-reduced-motion: reduce) { .tool { transition: none; } }
+/* pantalla baja: a la altura del título, en las esquinas */
+@media (max-height: 600px) and (orientation: landscape) {
+  .tools { position: absolute; top: max(12px, calc(env(safe-area-inset-top) + 8px)); left: 12px; right: 12px; }
+}
+
 .install {
   position: relative; width: min(340px, 100%); pointer-events: auto; padding: 14px 60px 14px 20px; background: var(--paper); border-radius: 20px;
   box-shadow: 0 1px 0 var(--stitch), 0 16px 28px -16px var(--shadow);

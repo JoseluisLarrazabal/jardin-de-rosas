@@ -15,26 +15,32 @@ un poema, durante 15 días. Regalo personal del CTO. Repo privado.
   (sin ejecutar aún), CI (tsc, tests, build).
 - **H1 canteros hecho** (PR #14, aprobado por el CTO y mergeado el 2026-12-24). Se dibujan solo el
   cantero actual, sus vecinos, los que cruza la cámara y el de la próxima rosa (`bedsDrawn`).
-  - Pendiente para H3: deslizar para cambiar de cantero (hoy arrastrar gira el jardín; hay flechas
-    y puntitos). Se decide junto con zoom y giro.
+  - Decidido en H3: no hay deslizar entre canteros, porque arrastrar gira el jardín; quedan flechas
+    y puntitos.
   - Registrado, sin arreglar: en ventanas 21:9 con el jardín girado y 3 o más canteros, el segundo
     vecino no se dibuja (`shortcut:` en `logic.ts`); los puntitos no caben con 7 o más canteros en
     vertical (169 poemas) y pisan la etiqueta con 4 o más en apaisado (85 poemas).
-- **Hito activo: H2 pulido visual**, rama `feat/h2-pulido`, PR abierto (no mergeado).
-  - Qué cambia: luz más cálida, sombra bajo cada flor, pasto con viento en el shader
-    (`scene/Ground.tsx`), rosa de 28 pétalos redondos en 2 mallas, pétalos que caen y 3 mariposas
-    (`scene/Ambient.tsx`), islitas entre canteros con la valla abierta donde toca el paso.
-  - Los puestos de las rosas no se movieron (test que los fija).
-  - Medido en Chromium de escritorio, 28 de 28 a 390 x 844: draw calls de 853 a 185; JS por
-    fotograma con CPU 4x de 11,1 a 5,0 ms; 60 fps (tope del monitor).
-  - `/code-review medium` aplicado: las mariposas ya no se hunden al acercarse a una rosa ni cruzan
-    la escena al cargar en un cantero que no es el primero.
-  - Verificado: tsc, build, 64 tests, Playwright (abrir la de hoy, tocar una rosa, oscuro,
-    apaisado, movimiento reducido), detector de impeccable limpio. **No verificado:** iPhone,
-    Safari, y el viento del pasto en movimiento.
-  - Registrado: pétalos y mariposas no tienen botón de pausa; se apagan con "reducir movimiento".
-  - Falta: visto bueno del CTO sobre `docs/capturas/h2-*.png`.
-- **Siguiente paso concreto:** visto bueno del CTO → merge de H2 con CI verde → H3 (interacción).
+- **H2 pulido visual hecho** (PR #15, aprobado por el CTO y mergeado el 2026-12-24): luz, pasto con
+  viento, rosa nueva, pétalos que caen, mariposas, islitas entre canteros. Con 28 de 28 a 390 x 844,
+  de 853 a 185 draw calls.
+- **Hito activo: H3 interacción**, rama `feat/h3-interaccion`, PR abierto (no mergeado).
+  - Libro "Mis poemas" (`ui/Book.tsx`, comparte `ui/Sheet.tsx` con el poema): solo los abiertos, sin
+    números. Reemplaza a la lista oculta para lectores de pantalla; sin WebGL sigue la lista.
+  - Mariposas que se espantan al tocarlas y rosas que se mecen al rozarlas.
+  - Música: vals original generado con WebAudio (`music.ts`), apagada siempre al abrir; campanilla al
+    florecer una rosa si está encendida.
+  - Pellizco o rueda hasta 2x y giro de 360°. El cantero vecino que queda delante se hunde.
+  - `/code-review medium` aplicado: el poema se borraba al cerrarlo, el libro podía quedar debajo del
+    poema de hoy, la música no se podía apagar si fallaba la escena, los botones se animaban con
+    movimiento reducido, y las mariposas tapaban el jardín con zoom en apaisado.
+  - Verificado: tsc, build, 72 tests, Playwright (libro, releer, giro y abrir la de hoy, música,
+    pellizco con toques simulados). **No verificado:** iPhone y Safari (gestos, audio, áreas
+    seguras), VoiceOver. Con el interruptor de silencio del iPhone es probable que no suene.
+  - Registrado: en escritorio con zoom 2x un pétalo que cae puede verse muy grande un instante; a
+    180° la flecha "siguiente" se desplaza hacia la izquierda.
+  - Falta: visto bueno del CTO sobre `docs/capturas/h3-interaccion.png` y la melodía.
+- **Siguiente paso concreto:** visto bueno del CTO → merge de H3 con CI verde → H4 (`scripts/publish.sh`
+  y comprobar el sitio en vivo).
 - Nada publicado todavía: el sitio en vivo sigue con el build anterior (28 poemas).
 - Estado real: progreso en Upstash (no en `localStorage`), 28 poemas publicados, ella abrió 23
   al 2026-12-17. Las secciones de abajo son historia y en parte están desactualizadas.
