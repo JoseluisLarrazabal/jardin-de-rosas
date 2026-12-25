@@ -7,12 +7,12 @@ Documento vivo. Una sesión nueva arranca desde aquí.
 PWA para un iPhone: un jardín de rosas en miniatura donde cada día florece una rosa que guarda
 un poema, durante 15 días. Regalo personal del CTO. Repo privado.
 
-## Plan activo: jardín v2 (2026-12-17)
+## Plan cerrado: jardín v2 (2026-12-17, publicado el 2026-12-24)
 
 - **Plan:** [`docs/plan-jardin-v2.md`](plan-jardin-v2.md): canteros para más de 28 rosas, pulido
   visual, libro de poemas, cosas vivas, música, zoom y giro. Decisiones del CTO en el plan.
-- **H0 hecho** (PR #13, mergeado 2026-12-17): 28 poemas sincronizados, `scripts/publish.sh`
-  (sin ejecutar aún), CI (tsc, tests, build).
+- **H0 hecho** (PR #13, mergeado 2026-12-17): 28 poemas sincronizados, `scripts/publish.sh`,
+  CI (tsc, tests, build).
 - **H1 canteros hecho** (PR #14, aprobado por el CTO y mergeado el 2026-12-24). Se dibujan solo el
   cantero actual, sus vecinos, los que cruza la cámara y el de la próxima rosa (`bedsDrawn`).
   - Decidido en H3: no hay deslizar entre canteros, porque arrastrar gira el jardín; quedan flechas
@@ -39,11 +39,16 @@ un poema, durante 15 días. Regalo personal del CTO. Repo privado.
   - Registrado: en escritorio con zoom 2x un pétalo que cae puede verse muy grande un instante; a
     180° la flecha "siguiente" se desplaza hacia la izquierda.
   - Captura: `docs/capturas/h3-interaccion.png`. Gate de UI y `/ponytail-review` sin fallos de código.
-- **Hito activo: H4 publicar** (aprobado). **Siguiente paso concreto:** `scripts/publish.sh` desde `main`
-  y comprobar el sitio en vivo.
-- Nada publicado todavía: el sitio en vivo sigue con el build anterior (28 poemas).
-- Estado real: progreso en Upstash (no en `localStorage`), 28 poemas publicados, ella abrió 23
-  al 2026-12-17. Las secciones de abajo son historia y en parte están desactualizadas.
+- **H4 publicado** (aprobado por el CTO el 2026-12-24) con `scripts/publish.sh` desde `bcdaa3e`; commit
+  `f6ee721` en `jencarlosmoral3-max/jardin`. El archivo de poemas es idéntico al anterior, byte a byte.
+  - Verificado en vivo (Chromium, 390 x 844, sin llamar a `jardin_open`): 28 poemas, jardín, libro,
+    relectura, botón de música, cero errores de consola. **No verificado:** iPhone real.
+  - Revertir: en `~/Documents/jardin`, `git revert f6ee721` y push a `main` con la cuenta
+    `jencarlosmoral3-max` (volver después a `JoseluisLarrazabal`).
+  - Trampa: el script borra `~/Documents/jardin/.playwright-mcp/` (registros ignorados por git).
+- **Siguiente paso concreto:** poemas nuevos del CTO. Al 2026-12-24 ella ya abrió los 28, así que no
+  hay rosa por abrir. Con el poema 29 aparece el segundo cantero. Se agregan siempre al final.
+- Estado real: progreso en Upstash (no en `localStorage`), 28 poemas publicados y los 28 abiertos. Las secciones de abajo son historia y en parte están desactualizadas.
 
 ## Plan anterior (cerrado: jardín publicado el 2026-11-16)
 
@@ -104,7 +109,7 @@ un poema, durante 15 días. Regalo personal del CTO. Repo privado.
 - **Por qué otra cuenta:** `JoseluisLarrazabal` está oculta al público (perfil y API pública
   dan 404; crear un repo público devolvió 404). Es la causa de fondo del fallo con Vercel. El
   CTO abrió un ticket con GitHub. El código fuente sigue privado en `JoseluisLarrazabal`.
-- **Cómo publicar una versión nueva** (a mano, hasta que haya script):
+- **Cómo publicar una versión nueva:** `scripts/publish.sh "mensaje"`. A mano, solo si falla:
   1. `pnpm build` en este repo.
   2. `gh auth switch --user jencarlosmoral3-max`.
   3. Copiar `dist/.` a una carpeta vacía, `git init -b main`, commit con
@@ -174,4 +179,4 @@ un poema, durante 15 días. Regalo personal del CTO. Repo privado.
 
 ## Planes cerrados
 
-Ninguno.
+- [`plan-jardin-v2.md`](plan-jardin-v2.md): H0 a H4 hechos, publicado el 2026-12-24 (PR #13 a #16).
