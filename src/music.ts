@@ -80,7 +80,13 @@ export function pluck(ctx: BaseAudioContext, out: AudioNode, midi: number, t: nu
   }
 }
 
-function createMusic() {
+// Safari en iPhone trata WebAudio como sonido de ambiente y el modo silencio lo calla; 'playback' suena igual que un video
+const session = (type: 'playback' | 'auto') => {
+  const s = (navigator as Navigator & { audioSession?: { type: string } }).audioSession
+  if (s) s.type = type
+}
+
+export function createMusic() {
   let ctx: AudioContext | null = null
   let bus: GainNode
   let timer = 0
@@ -92,6 +98,7 @@ function createMusic() {
     /** Llamar dentro de un gesto del usuario (iOS). */
     start() {
       if (ctx) return
+      session('playback') // antes de crear el contexto
       const c = (ctx = new AudioContext())
       void c.resume()
       bus = c.createGain()
@@ -129,7 +136,10 @@ function createMusic() {
       bus.gain.cancelScheduledValues(old.currentTime)
       bus.gain.setValueAtTime(bus.gain.value, old.currentTime)
       bus.gain.linearRampToValueAtTime(0, old.currentTime + 0.5)
-      setTimeout(() => void old.close(), 650)
+      setTimeout(() => {
+        void old.close()
+        if (!ctx) session('auto') // salvo que la hayan vuelto a encender
+      }, 650)
     },
     /** Destello al abrirse una rosa; en silencio si la música está apagada. */
     chime() {

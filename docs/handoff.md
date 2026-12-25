@@ -46,10 +46,13 @@ un poema, durante 15 días. Regalo personal del CTO. Repo privado.
   - Revertir: en `~/Documents/jardin`, `git revert f6ee721` y push a `main` con la cuenta
     `jencarlosmoral3-max` (volver después a `JoseluisLarrazabal`).
   - Trampa: el script borra `~/Documents/jardin/.playwright-mcp/` (registros ignorados por git).
-- **Poemas 29 a 36** (pedidos por el CTO el 2026-12-24, escritos por el chairman) en `docs/poemas.md` y
+- **Poemas 29 a 36** (pedidos y aprobados por el CTO el 2026-12-24, escritos por el chairman, PR #18) en `docs/poemas.md` y
   `src/poems.ts`. Al 2026-12-24 ella ya abrió los 28; con el 29 aparece el segundo cantero.
-- **Siguiente paso concreto:** el CTO aprueba los textos → merge → `scripts/publish.sh`. Una vez que
-  ella abre uno, ya no se edita.
+- **Música muda en iPhone** (reportado por el CTO el 2026-12-24): causa probable, el modo silencio, que
+  calla WebAudio en Safari. `music.ts` pide la sesión `playback` (`navigator.audioSession`, iOS 17 o
+  posterior; las fuentes no coinciden, quizá 16.4). A cambio, encenderla pausa otro audio del teléfono,
+  como Spotify: aceptado. **No verificado en iPhone.** Si sigue muda: iOS anterior, o hace falta un `<audio>` en bucle.
+- **Siguiente paso concreto:** el CTO prueba la música en su iPhone. Un poema que ella abre ya no se edita.
 - Estado real: progreso en Upstash (no en `localStorage`), 28 poemas publicados y los 28 abiertos. Las secciones de abajo son historia y en parte están desactualizadas.
 
 ## Plan anterior (cerrado: jardín publicado el 2026-11-16)
