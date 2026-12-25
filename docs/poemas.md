@@ -407,3 +407,122 @@ Pero el amor no se cuenta en rosas:
 mañana vuelvo a regar,
 y pasado,
 y todos los días que tú quieras.
+
+## 29. Otro jardín
+
+Te dije que volvía a regar
+y aquí estoy, con tierra en las manos.
+
+El primer jardín se llenó de ti
+y todavía me sobraban rosas.
+Así que puse un camino de piedras
+y al final del camino, otro jardín.
+
+No hay prisa.
+La tierra está tibia
+y la primera semilla
+ya sabía tu nombre.
+
+## 30. Compás
+
+Hasta cuando no bailas, bailas.
+En la cocina, en una fila,
+esperando que cambie un semáforo,
+hay un pie tuyo que lleva el compás.
+
+La gente pasa y no se entera.
+Yo sí.
+Yo he visto a la ciudad entera
+ponerse, por un segundo,
+a tu ritmo.
+
+## 31. Lo que sabe Clarita
+
+Clarita no sabe de poemas.
+Sabe de puertas:
+cuál suena cuando llegas tú
+y cuál no importa.
+
+Te recibe como si volvieras de la luna
+aunque solo hayas ido a la esquina.
+
+Yo la imagino y tomo nota.
+Nadie me ha explicado mejor
+cómo se quiere a alguien.
+
+## 32. Caja de música
+
+Escondí una canción en el jardín.
+Es pequeña, de esas que giran
+y vuelven siempre al mismo lugar.
+
+Enciéndela, cierra los ojos
+e imagina una bailarina diminuta
+dando vueltas sobre la hierba.
+
+Yo no tuve que inventarla.
+Cerré los míos
+y ya estabas bailando.
+
+## 33. La lista
+
+Pan.
+Café.
+Algo dulce, por si vienes.
+Jabón.
+Algo dulce, aunque no vengas,
+porque me gusta pensar que te gusta.
+
+Salí a comprar lo de la semana
+y volví con tu nombre
+en todas las bolsas.
+
+El amor también es esto:
+no saber hacer una lista
+sin que aparezcas tú.
+
+## 34. Mariposas
+
+Dicen que las mariposas del estómago
+se van con el tiempo.
+Las mías no se han enterado.
+
+Siguen ahí, sin ninguna educación,
+armando revuelo
+cada vez que tu nombre
+enciende el teléfono.
+
+Solté unas cuantas en el jardín
+a ver si así me dejaban dormir.
+Toca una.
+Así me pongo yo.
+
+## 35. Si el día pesa
+
+Si un día el mundo te queda grande,
+aquí no tienes que ser fuerte.
+
+Deja los zapatos en la entrada,
+suelta los hombros,
+llora si hace falta, o no digas nada.
+Las rosas no preguntan.
+
+Yo tampoco.
+Me siento a tu lado
+y esperamos juntos
+a que el día se haga pequeño.
+
+## 36. Otra vez
+
+Si me devolvieran el primer día,
+sin mapa y sin saber tu nombre,
+caminaría igual hacia ti.
+
+Volvería a ponerme nervioso.
+Volvería a mirarte de más
+y a fingir que miraba otra cosa.
+
+Hay quien pide una vida nueva.
+Yo pediría esta,
+desde el principio
+y más despacio.
