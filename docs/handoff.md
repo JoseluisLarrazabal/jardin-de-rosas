@@ -23,7 +23,7 @@ un poema, durante 15 días. Regalo personal del CTO. Repo privado.
 - **H2 pulido visual hecho** (PR #15, aprobado por el CTO y mergeado el 2026-12-24): luz, pasto con
   viento, rosa nueva, pétalos que caen, mariposas, islitas entre canteros. Con 28 de 28 a 390 x 844,
   de 853 a 185 draw calls.
-- **Hito activo: H3 interacción**, rama `feat/h3-interaccion`, PR abierto (no mergeado).
+- **H3 interacción hecho** (PR #16, aprobado por el CTO el 2026-12-24, junto con la publicación).
   - Libro "Mis poemas" (`ui/Book.tsx`, comparte `ui/Sheet.tsx` con el poema): solo los abiertos, sin
     números. Reemplaza a la lista oculta para lectores de pantalla; sin WebGL sigue la lista.
   - Mariposas que se espantan al tocarlas y rosas que se mecen al rozarlas.
@@ -38,9 +38,9 @@ un poema, durante 15 días. Regalo personal del CTO. Repo privado.
     seguras), VoiceOver. Con el interruptor de silencio del iPhone es probable que no suene.
   - Registrado: en escritorio con zoom 2x un pétalo que cae puede verse muy grande un instante; a
     180° la flecha "siguiente" se desplaza hacia la izquierda.
-  - Falta: visto bueno del CTO sobre `docs/capturas/h3-interaccion.png` y la melodía.
-- **Siguiente paso concreto:** visto bueno del CTO → merge de H3 con CI verde → H4 (`scripts/publish.sh`
-  y comprobar el sitio en vivo).
+  - Captura: `docs/capturas/h3-interaccion.png`. Gate de UI y `/ponytail-review` sin fallos de código.
+- **Hito activo: H4 publicar** (aprobado). **Siguiente paso concreto:** `scripts/publish.sh` desde `main`
+  y comprobar el sitio en vivo.
 - Nada publicado todavía: el sitio en vivo sigue con el build anterior (28 poemas).
 - Estado real: progreso en Upstash (no en `localStorage`), 28 poemas publicados, ella abrió 23
   al 2026-12-17. Las secciones de abajo son historia y en parte están desactualizadas.
