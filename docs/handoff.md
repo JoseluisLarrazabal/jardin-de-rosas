@@ -46,8 +46,10 @@ un poema, durante 15 días. Regalo personal del CTO. Repo privado.
   - Revertir: en `~/Documents/jardin`, `git revert f6ee721` y push a `main` con la cuenta
     `jencarlosmoral3-max` (volver después a `JoseluisLarrazabal`).
   - Trampa: el script borra `~/Documents/jardin/.playwright-mcp/` (registros ignorados por git).
-- **Siguiente paso concreto:** poemas nuevos del CTO. Al 2026-12-24 ella ya abrió los 28, así que no
-  hay rosa por abrir. Con el poema 29 aparece el segundo cantero. Se agregan siempre al final.
+- **Poemas 29 a 36** (pedidos por el CTO el 2026-12-24, escritos por el chairman) en `docs/poemas.md` y
+  `src/poems.ts`. Al 2026-12-24 ella ya abrió los 28; con el 29 aparece el segundo cantero.
+- **Siguiente paso concreto:** el CTO aprueba los textos → merge → `scripts/publish.sh`. Una vez que
+  ella abre uno, ya no se edita.
 - Estado real: progreso en Upstash (no en `localStorage`), 28 poemas publicados y los 28 abiertos. Las secciones de abajo son historia y en parte están desactualizadas.
 
 ## Plan anterior (cerrado: jardín publicado el 2026-11-16)
