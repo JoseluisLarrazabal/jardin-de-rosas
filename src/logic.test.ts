@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { assign, bedAt, bedLayout, bedOf, bedOrigin, bedsDrawn, bedsVisible, fenceArcs, fenceGaps, flierPath, FLIERS, grassSpots, underTitle, inGap, pathX, startBed, FENCE_X, FENCE_Z, LAYOUT, MAX_BUDS, RX, RZ, SLOT_COUNT, slotOf, tagInfo, installHint } from './logic'
+import { assign, bedAt, bedLayout, bedOf, bedOrigin, bedsDrawn, bedsVisible, fenceArcs, fenceGaps, flierPath, FLIERS, grassSpots, underTitle, inGap, pathX, startBed, FENCE_X, FENCE_Z, LAYOUT, MAX_BUDS, RX, RZ, SLOT_COUNT, slotOf, tagInfo, installHint, clampZoom, pinchZoom, viewDistance, titlePush, startleOut, spring, sinkOf } from './logic'
 
 describe('puestos', () => {
   it('hay al menos 24, repartidos sin pisarse', () => {
@@ -264,7 +264,7 @@ describe('mariposas', () => {
     for (const [w, h, title] of [[390, 844, 98], [320, 568, 98], [844, 390, 45]]) {
       const aspect = w / h
       // misma cámara que Rig sin rosa enfocada
-      const d = Math.max(10, (RX + 0.5) / (tanH * aspect), (RZ + 0.4) / (tanH * 1.5))
+      const d = viewDistance(0, aspect, tanH)
       const [cy, cz] = [0.2 + Math.sin(el) * d, 0.2 + Math.cos(el) * d]
       let top = Infinity
       for (const f of FLIERS)
@@ -278,5 +278,65 @@ describe('mariposas', () => {
         }
       expect(top).toBeGreaterThan(title)
     }
+  })
+})
+
+describe('zoom y giro', () => {
+  it('el zoom queda entre 1 y 2 y sigue la separación de los dedos', () => {
+    expect(clampZoom(0.2)).toBe(1)
+    expect(clampZoom(7)).toBe(2)
+    expect(pinchZoom(1, 100, 150)).toBeCloseTo(1.5)
+    expect(pinchZoom(1.5, 150, 100)).toBe(1)
+    expect(pinchZoom(1.3, 0, 100)).toBe(1.3)
+  })
+  it('sin girar es la vista de siempre; de costado se aleja para que entre', () => {
+    const tanH = Math.tan((25 * Math.PI) / 180)
+    const a = 390 / 844
+    expect(viewDistance(0, a, tanH)).toBeCloseTo((RX + 0.5) / (tanH * a))
+    expect(viewDistance(Math.PI / 2, a, tanH)).toBeCloseTo((RZ + 0.5) / (tanH * a))
+    expect(viewDistance(Math.PI * 2, a, tanH)).toBeCloseTo(viewDistance(0, a, tanH))
+  })
+})
+
+describe('vecino delante', () => {
+  it('sin girar ningún vecino se hunde; puesto delante, desaparece', () => {
+    for (let k = 0; k < 40; k++) expect(sinkOf(Math.abs(bedOrigin(k + 1).z - bedOrigin(k).z))).toBe(0)
+    expect(sinkOf(-9.6)).toBe(0)
+    expect(sinkOf(9.6)).toBe(1)
+  })
+})
+
+describe('susto de mariposa', () => {
+  it('empieza y termina en la ruta, llega lejos y no salta', () => {
+    expect(startleOut(0)).toBe(0)
+    expect(startleOut(1)).toBe(0)
+    expect(startleOut(0.25)).toBeCloseTo(1)
+    for (let u = 0; u < 1; u += 0.005) expect(Math.abs(startleOut(u + 0.005) - startleOut(u))).toBeLessThan(0.07)
+  })
+  it('si el piso la deja sobre el título, se corre hacia la cámara hasta quedar debajo', () => {
+    const tanH = Math.tan((25 * Math.PI) / 180)
+    const [ny, nz] = [-Math.sin(0.9), Math.cos(0.9)]
+    const [y, z] = [3, -8]
+    const d = titlePush(y, z, ny, nz, tanH, 390, 844)
+    expect(d).toBeGreaterThan(0)
+    expect(y + ny * d).toBeCloseTo(underTitle(Infinity, z + nz * d, tanH, 390, 844))
+    expect(titlePush(-1, -8, ny, nz, tanH, 390, 844)).toBe(0)
+  })
+})
+
+describe('rosa rozada', () => {
+  it('se mece y se aquieta sin desbocarse', () => {
+    const s = { a: 0, v: 3.2 }
+    let max = 0
+    let back = 0
+    for (let i = 0; i < 100; i++) {
+      spring(s, 0.05)
+      max = Math.max(max, Math.abs(s.a))
+      back = Math.min(back, s.a)
+    }
+    expect(max).toBeGreaterThan(0.2)
+    expect(max).toBeLessThan(0.6)
+    expect(back).toBeLessThan(-0.05) // rebota al otro lado
+    expect(Math.abs(s.a) + Math.abs(s.v)).toBeLessThan(0.01)
   })
 })

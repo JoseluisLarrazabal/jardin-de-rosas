@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from 'react'
-import { useFrame } from '@react-three/fiber'
+import { useFrame, type ThreeEvent } from '@react-three/fiber'
 import * as THREE from 'three'
-import { bedOrigin, FLIERS, flierPath, mulberry, underTitle } from '../logic'
+import { bedOrigin, FLIERS, flierPath, mulberry, startleOut, titlePush, underTitle } from '../logic'
 
 /* Vida de ambiente alrededor del cantero que mira la cámara: pétalos que caen y mariposas de papel. */
 
@@ -33,8 +33,24 @@ const wingGeo = (() => {
 })()
 const WING_COLORS = [0xc79ae0, 0xffd9a0, 0xf5a93c]
 const wingMat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })
+
+/* zona táctil de cada mariposa: invisible y siempre la primera del rayo, sin cortar el toque a lo que haya detrás */
+const hitGeo = new THREE.SphereGeometry(1, 8, 6)
+const hitMat = new THREE.MeshBasicMaterial()
+function hitArea() {
+  const m = new THREE.Mesh(hitGeo, hitMat)
+  m.visible = false
+  m.raycast = (ray, hits) => {
+    const n = hits.length
+    THREE.Mesh.prototype.raycast.call(m, ray, hits)
+    for (let i = n; i < hits.length; i++) hits[i].distance = 0
+  }
+  return m
+}
+const SCARE = 3.6 // segundos que dura el susto
+
 export default function Ambient({ bed }: { bed: number }) {
-  const { petals, wings, state, dm, a, b } = useMemo(() => {
+  const { petals, wings, hits, state, dm, a, b, c } = useMemo(() => {
     const petals = new THREE.InstancedMesh(petalGeo, petalMat, PETALS)
     const wings = new THREE.InstancedMesh(wingGeo, wingMat, FLIERS.length * 2)
     const c = new THREE.Color()
@@ -56,8 +72,11 @@ export default function Ambient({ bed }: { bed: number }) {
       cz: bedOrigin(bed).z,
       // t0 < 0: ranura libre
       fall: Array.from({ length: PETALS }, () => ({ t0: -1, x: 0, z: 0, y: 0, p: 0 })),
+      // u: avance del susto (1 = tranquila); dx, dz: hacia dónde huye; flap: fase del aleteo
+      scare: FLIERS.map((f) => ({ u: 1, dx: 0, dz: 0, side: 1, flap: f.p * 5 })),
     }
-    return { petals, wings, state, dm, a: new THREE.Vector3(), b: new THREE.Vector3() }
+    const hits = FLIERS.map(hitArea)
+    return { petals, wings, hits, state, dm, a: new THREE.Vector3(), b: new THREE.Vector3(), c: new THREE.Vector3() }
     // `bed` cambia en vuelo (se sigue en useFrame); aquí solo importa el inicial
   }, [])
   useEffect(
@@ -78,23 +97,47 @@ export default function Ambient({ bed }: { bed: number }) {
     q.cz += (o.z - q.cz) * k
 
     const tanH = Math.tan(((camera as THREE.PerspectiveCamera).fov * Math.PI) / 360)
+    const aspect = size.width / size.height
     FLIERS.forEach((f, i) => {
-      a.copy(flierPath(f, q.t, size.width / size.height))
-      b.copy(flierPath(f, q.t + 0.1, size.width / size.height))
+      const sc = q.scare[i]
+      sc.u = Math.min(1, sc.u + dt / SCARE)
+      // ruta de siempre más el susto: huida en curva y hacia arriba
+      const place = (v: THREE.Vector3, t: number, u: number) => {
+        const out = startleOut(u)
+        const curl = sc.side * Math.sin(u * Math.PI * 2) * 1.2
+        v.copy(flierPath(f, t, aspect))
+        v.x += out * (sc.dx * 2.2 - sc.dz * curl)
+        v.y += out * 1.3
+        v.z += out * (sc.dz * 2.2 + sc.dx * curl)
+        return v
+      }
+      place(a, q.t, sc.u)
+      place(b, q.t + 0.1, sc.u + 0.1 / SCARE)
       const heading = Math.atan2(a.x - b.x, a.z - b.z)
-      const flap = 0.45 + Math.sin(q.t * 11 + f.p * 5) * 0.75
+      sc.flap += dt * (11 + 22 * startleOut(sc.u))
+      const flap = 0.45 + Math.sin(sc.flap) * 0.75
       a.x += q.cx
       a.z += q.cz
       const floor = Math.min(a.y, 1)
       // el techo se aplica en el espacio de la cámara, con el jardín ya girado
       wings.localToWorld(a).applyMatrix4(camera.matrixWorldInverse)
       a.y = underTitle(a.y, a.z, tanH, size.width, size.height)
-      wings.worldToLocal(a.applyMatrix4(camera.matrixWorld))
-      a.y = Math.max(a.y, floor) // con la cámara acercada a una rosa, el techo las metería bajo el musgo
+      a.applyMatrix4(camera.matrixWorld)
+      a.y = Math.max(a.y, floor) // con la cámara cerca, el techo las metería bajo el musgo
+      c.copy(a).applyMatrix4(camera.matrixWorldInverse)
+      const e = camera.matrixWorldInverse.elements
+      a.z += titlePush(c.y, c.z, e[9], e[10], tanH, size.width, size.height)
+      // radio de la zona táctil: 22 px a esa distancia
+      c.copy(a).applyMatrix4(camera.matrixWorldInverse)
+      const near = Math.min(1, Math.max(0, (-c.z - 2.5) / 1.5)) // pegada a la cámara taparía el jardín: se achica
+      const radius = near && (44 * -c.z * tanH) / size.height
+      wings.worldToLocal(a)
+      hits[i].position.copy(a)
+      hits[i].scale.setScalar(radius)
       for (let side = 0; side < 2; side++) {
         dm.position.copy(a)
         dm.rotation.set(0.25, heading, side ? Math.PI - flap : flap)
-        dm.scale.setScalar(f.s * 1.25)
+        dm.scale.setScalar(f.s * 1.25 * near)
         dm.updateMatrix()
         wings.setMatrixAt(i * 2 + side, dm.matrix)
       }
@@ -131,10 +174,23 @@ export default function Ambient({ bed }: { bed: number }) {
     }
     petals.instanceMatrix.needsUpdate = true
   })
+  // huye hacia el centro de la pantalla (que no se salga), sin importar cómo esté girado el jardín
+  const startle = (i: number, e: ThreeEvent<MouseEvent>) => {
+    const sc = state.scare[i]
+    if (e.delta > 6 || sc.u < 1) return
+    const garden = wings.parent!
+    const x = garden.localToWorld(c.copy(hits[i].position)).applyMatrix4(e.camera.matrixWorldInverse).x
+    c.set(x > 0 ? -1 : 1, 0, state.rng() * 0.9 - 0.3).normalize().applyAxisAngle(THREE.Object3D.DEFAULT_UP, -garden.rotation.y)
+    Object.assign(sc, { u: 0, dx: c.x, dz: c.z, side: state.rng() < 0.5 ? -1 : 1 })
+  }
+
   return (
     <>
       <primitive object={petals} />
       <primitive object={wings} />
+      {hits.map((m, i) => (
+        <primitive key={i} object={m} onClick={(e: ThreeEvent<MouseEvent>) => startle(i, e)} />
+      ))}
     </>
   )
 }

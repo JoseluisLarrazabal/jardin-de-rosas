@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
-import { assign, bedAt, bedLayout, bedOrigin, bedsDrawn, fenceArcs, fenceGaps, FENCE_X, FENCE_Z, inGap, MAX_BUDS, mulberry, pathX, RX, RZ, SLOT_COUNT, slotOf, type Bud, type Slot } from '../logic'
+import { assign, bedAt, bedLayout, bedOrigin, bedsDrawn, fenceArcs, fenceGaps, FENCE_X, FENCE_Z, inGap, MAX_BUDS, mulberry, pathX, clampZoom, pinchZoom, RX, RZ, sinkOf, SLOT_COUNT, slotOf, spring, viewDistance, type Bud, type Slot } from '../logic'
 import Ambient from './Ambient'
 import { ContactShadows, Grass, softTexture, Wind } from './Ground'
 
@@ -132,7 +132,18 @@ function buildRose(slot: Slot) {
   group.add(head)
   group.scale.setScalar(ROSE_SCALE)
   group.rotation.y = rng() * 6.28
-  return { group, head, meshes, petals, mat, halo, sparks, spPos, spGeo, spSeed, H, ph: rng() * 6.28 }
+  // resortes de la cabeza cuando la rozan (inclinación en x y en z)
+  const sway = { x: { a: 0, v: 0 }, z: { a: 0, v: 0 } }
+  return { group, head, meshes, petals, mat, halo, sparks, spPos, spGeo, spSeed, H, ph: rng() * 6.28, sway }
+}
+
+const touch = new THREE.Vector3()
+/** Empuja la cabeza hacia el lado contrario al punto rozado. */
+function brush(r: ReturnType<typeof buildRose>, point: THREE.Vector3) {
+  r.group.worldToLocal(touch.copy(point))
+  const d = Math.hypot(touch.x, touch.z) || 1
+  r.sway.x.v = (-touch.z / d) * 3.2
+  r.sway.z.v = (touch.x / d) * 3.2
 }
 
 function applyOpen(r: ReturnType<typeof buildRose>, o: number) {
@@ -184,8 +195,10 @@ function Rose({ slot, open, glow, reduced, onTap, onBloomed }: RoseProps) {
     }
     const t = state.clock.elapsedTime
     if (!reduced) {
-      r.head.rotation.z = Math.sin(t * 0.9 + r.ph) * 0.025
-      r.head.rotation.x = Math.cos(t * 0.7 + r.ph) * 0.02
+      spring(r.sway.x, dt)
+      spring(r.sway.z, dt)
+      r.head.rotation.z = Math.sin(t * 0.9 + r.ph) * 0.025 + r.sway.z.a
+      r.head.rotation.x = Math.cos(t * 0.7 + r.ph) * 0.02 + r.sway.x.a
     }
     s.g += ((glow ? 1 : 0) - s.g) * (1 - Math.exp(-dt * 3))
     const g = s.g * (1 - s.o)
@@ -218,6 +231,7 @@ function Rose({ slot, open, glow, reduced, onTap, onBloomed }: RoseProps) {
         material={hitMat}
         visible={false}
         position={[0, (slot.stem + 0.25) * ROSE_SCALE, 0]}
+        onPointerOver={(e) => !reduced && brush(r, e.point)}
         onClick={(e) => {
           if (e.delta > 6) return // fue un arrastre
           e.stopPropagation()
@@ -358,7 +372,7 @@ function buildShadow() {
   return m
 }
 
-/* ---------- cámara: arrastre gira un poco; enfocar acerca la cámara con la rosa en la mitad alta ---------- */
+/* ---------- cámara: un dedo gira, dos (o la rueda) acercan; enfocar acerca la cámara con la rosa en la mitad alta ---------- */
 const LOOK0 = new THREE.Vector3(0, 0.2, 0.2)
 interface RigProps {
   focus: number | null
@@ -371,14 +385,21 @@ interface RigProps {
 }
 function Rig({ focus, bed, reduced, garden, onFocused, onCamBed }: RigProps) {
   const gl = useThree((s) => s.gl)
-  const s = useRef({ yaw: 0, yawS: 0, f: 0, last: 0, told: false, cx: 0, cz: 0, ready: false })
+  const s = useRef({ yaw: 0, yawS: 0, zoom: 1, zoomS: 1, lock: false, f: 0, last: 0, told: false, cx: 0, cz: 0, ready: false })
   const tmp = useMemo(() => ({ look: new THREE.Vector3(), head: new THREE.Vector3(), pos: new THREE.Vector3() }), [])
   if (focus !== null) s.current.last = focus
+  s.current.lock = focus !== null // leyendo: los gestos no mueven nada
+  useEffect(() => {
+    s.current.zoom = 1
+  }, [bed])
   useEffect(() => {
     const el = gl.domElement
-    let down: { x: number; yaw: number } | null = null
+    const fingers = new Map<number, { x: number; y: number }>()
+    let pinched = false // hubo dos dedos: hasta soltar todos no se gira ni se toca nada
     const pd = (e: PointerEvent) => {
-      down = { x: e.clientX, yaw: s.current.yaw }
+      if (!fingers.size) pinched = false
+      fingers.set(e.pointerId, { x: e.clientX, y: e.clientY })
+      if (fingers.size > 1) pinched = true
       try {
         el.setPointerCapture(e.pointerId)
       } catch {
@@ -386,28 +407,48 @@ function Rig({ focus, bed, reduced, garden, onFocused, onCamBed }: RigProps) {
       }
     }
     const pm = (e: PointerEvent) => {
-      if (down) s.current.yaw = clamp(down.yaw + (e.clientX - down.x) * 0.006, -0.9, 0.9)
+      const p = fingers.get(e.pointerId)
+      if (!p) return
+      const q = s.current
+      if (!q.lock) {
+        if (!pinched) q.yaw += (e.clientX - p.x) * 0.006
+        else if (fingers.size === 2)
+          for (const o of fingers.values()) if (o !== p) q.zoom = pinchZoom(q.zoom, Math.hypot(p.x - o.x, p.y - o.y), Math.hypot(e.clientX - o.x, e.clientY - o.y))
+      }
+      p.x = e.clientX
+      p.y = e.clientY
     }
-    const pu = () => (down = null)
+    const pu = (e: PointerEvent) => fingers.delete(e.pointerId)
+    // R3F escucha en el contenedor del canvas: cortando aquí, soltar un pellizco no abre rosas
+    const click = (e: MouseEvent) => pinched && e.stopPropagation()
+    const wheel = (e: WheelEvent) => {
+      e.preventDefault()
+      if (!s.current.lock) s.current.zoom = clampZoom(s.current.zoom * Math.exp(-e.deltaY * 0.0015))
+    }
     el.addEventListener('pointerdown', pd)
     el.addEventListener('pointermove', pm)
     el.addEventListener('pointerup', pu)
     el.addEventListener('pointercancel', pu)
     el.addEventListener('lostpointercapture', pu)
+    el.addEventListener('click', click)
+    el.addEventListener('wheel', wheel, { passive: false })
     return () => {
       el.removeEventListener('pointerdown', pd)
       el.removeEventListener('pointermove', pm)
       el.removeEventListener('pointerup', pu)
       el.removeEventListener('pointercancel', pu)
       el.removeEventListener('lostpointercapture', pu)
+      el.removeEventListener('click', click)
+      el.removeEventListener('wheel', wheel)
     }
   }, [gl])
   useFrame(({ camera, size }, dtRaw) => {
     const dt = Math.min(dtRaw, 0.05)
     const q = s.current
     const cam = camera as THREE.PerspectiveCamera
-    const lock = focus !== null // leyendo: el jardín no gira
-    q.yawS = reduced || lock ? q.yawS : q.yawS + (q.yaw - q.yawS) * (1 - Math.exp(-dt * 12))
+    const ease = reduced ? 1 : 1 - Math.exp(-dt * 12)
+    if (!q.lock) q.yawS += (q.yaw - q.yawS) * ease
+    q.zoomS += (q.zoom - q.zoomS) * ease
     // viaja al cantero actual (el primero que llega se coloca de golpe) y el giro es alrededor de su centro
     const o = bedOrigin(bed ?? 0)
     const k = reduced || !q.ready ? 1 : 1 - Math.exp(-dt * 4)
@@ -421,6 +462,17 @@ function Rig({ focus, bed, reduced, garden, onFocused, onCamBed }: RigProps) {
       garden.current.rotation.y = q.yawS
       tmp.pos.set(q.cx, 0, q.cz).applyAxisAngle(THREE.Object3D.DEFAULT_UP, q.yawS)
       garden.current.position.set(q.cx - tmp.pos.x, 0, q.cz - tmp.pos.z)
+      // canteros y pasos que el giro puso delante del que se mira: se hunden fuera de la vista
+      const [sin, cos] = [Math.sin(q.yawS), Math.cos(q.yawS)]
+      for (const child of garden.current.children) {
+        const ends = child.userData.ends as { x: number; z: number }[] | undefined
+        if (!ends) continue
+        let front = -Infinity
+        for (const p of ends) front = Math.max(front, (p.z - q.cz) * cos - (p.x - q.cx) * sin)
+        const sink = sinkOf(front)
+        child.position.y = -14 * sink
+        child.visible = sink < 1
+      }
       garden.current.updateMatrixWorld(true)
     }
     const goal = focus !== null ? 1 : 0
@@ -432,9 +484,9 @@ function Rig({ focus, bed, reduced, garden, onFocused, onCamBed }: RigProps) {
     }
     const tanH = Math.tan((cam.fov * DEG) / 2)
     const aspect = size.width / size.height
-    const dBase = Math.max(10, (RX + 0.5) / (tanH * aspect), (RZ + 0.4) / (tanH * 1.5))
     const el = lerp(52, 42, q.f) * DEG
-    const dist = lerp(dBase, dBase * 0.78, q.f)
+    // la vista enfocada no depende del giro ni del zoom; al cerrar se vuelve a los que había
+    const dist = lerp(viewDistance(q.yawS, aspect, tanH) / q.zoomS, viewDistance(0, aspect, tanH) * 0.78, q.f)
     tmp.look.set(LOOK0.x + q.cx, LOOK0.y, LOOK0.z + q.cz)
     if (q.f > 0) {
       const { bed: sb, slot } = slotOf(q.last)
@@ -471,6 +523,7 @@ function buildStones(bed: number) {
   const flat = [...[fence, fence + 0.32, len - fence - 0.32, len - fence].map(at), ...isles]
 
   const g = new THREE.Group()
+  g.userData.ends = [a, b]
   const dm = new THREE.Object3D()
   const add = (
     geo: THREE.BufferGeometry,
@@ -557,7 +610,7 @@ function BedView({ bed, beds, count, canOpen, reduced, onTap, onBloomed }: BedPr
     [a],
   )
   return (
-    <group position={[o.x, 0, o.z]}>
+    <group position={[o.x, 0, o.z]} userData={{ ends: [o] }}>
       <primitive object={shadow} />
       <primitive object={base} />
       <Grass bed={bed} />
